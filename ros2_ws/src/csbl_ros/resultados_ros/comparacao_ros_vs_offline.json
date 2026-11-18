@@ -1,0 +1,77 @@
+{
+  "seed_7": {
+    "ros2": {
+      "imagens": 120,
+      "falso_compromisso": 0.0,
+      "falso_compromisso_map_pontual": 0.31666666666666665,
+      "disponibilidade": 0.43333333333333335,
+      "erro_mediano_comprometido": 5.251349680065786,
+      "t_primeira_localizacao": 69.0,
+      "erro_p95_comprometido": 6.587,
+      "erro_final_120s": 5.83
+    },
+    "offline": {
+      "imagens": 120,
+      "falso_compromisso": 0.0,
+      "falso_compromisso_map_pontual": 0.31666666666666665,
+      "falso_compromisso_top1": 0.4166666666666667,
+      "disponibilidade": 0.43333333333333335,
+      "erro_mediano_comprometido": 5.251349680057292,
+      "erro_p95_comprometido": 6.58979607116355,
+      "erro_final_120s": 5.832625796318038,
+      "t_primeira_localizacao": 69.0
+    },
+    "frames_mesmo_estado_exato": "120/120 (100.0%)",
+    "frames_mesma_familia_compromisso": "120/120 (100.0%)"
+  },
+  "seed_20": {
+    "ros2": {
+      "imagens": 120,
+      "falso_compromisso": 0.0,
+      "falso_compromisso_map_pontual": 0.20833333333333334,
+      "disponibilidade": 0.4083333333333333,
+      "erro_mediano_comprometido": 4.7842553129892975,
+      "t_primeira_localizacao": 44.0,
+      "erro_p95_comprometido": 7.909999999999999,
+      "erro_final_120s": 3.14
+    },
+    "offline": {
+      "imagens": 120,
+      "falso_compromisso": 0.0,
+      "falso_compromisso_map_pontual": 0.2,
+      "falso_compromisso_top1": 0.4,
+      "disponibilidade": 0.4083333333333333,
+      "erro_mediano_comprometido": 4.784255312989561,
+      "erro_p95_comprometido": 7.911332169780873,
+      "erro_final_120s": 3.1443578932551537,
+      "t_primeira_localizacao": 44.0
+    },
+    "frames_mesmo_estado_exato": "120/120 (100.0%)",
+    "frames_mesma_familia_compromisso": "120/120 (100.0%)"
+  },
+  "seed_43": {
+    "ros2": {
+      "imagens": 120,
+      "falso_compromisso": 0.0,
+      "falso_compromisso_map_pontual": 0.09166666666666666,
+      "disponibilidade": 0.5833333333333334,
+      "erro_mediano_comprometido": 16.23713853041464,
+      "t_primeira_localizacao": 51.0,
+      "erro_p95_comprometido": 40.314,
+      "erro_final_120s": 6.37
+    },
+    "offline": {
+      "imagens": 120,
+      "falso_compromisso": 0.0,
+      "falso_compromisso_map_pontual": 0.1,
+      "falso_compromisso_top1": 0.5,
+      "disponibilidade": 0.5833333333333334,
+      "erro_mediano_comprometido": 15.674453447579484,
+      "erro_p95_comprometido": 43.616844422690306,
+      "erro_final_120s": 6.644599464220556,
+      "t_primeira_localizacao": 51.0
+    },
+    "frames_mesmo_estado_exato": "118/120 (98.3%)",
+    "frames_mesma_familia_compromisso": "120/120 (100.0%)"
+  }
+}

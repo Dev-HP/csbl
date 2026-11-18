@@ -1,0 +1,26 @@
+{
+ "CSBL": {
+  "rmse_top1": 223.07255267138535,
+  "rmse_map": 67.58154888480725,
+  "fc_top1": 0.20266666666666666,
+  "fc_map": 0.01475,
+  "commit_rate": 0.7534166666666666,
+  "fc_given_commit": 0.004756111049662648,
+  "coverage": 0.93825,
+  "area_med": 1000.0,
+  "tdis_med": 15.0,
+  "rmse_committed": 42.0661801221906
+ },
+ "SemMovimento": {
+  "rmse_top1": 225.28307928638185,
+  "rmse_map": 225.28307928638185,
+  "fc_top1": 0.20033333333333334,
+  "fc_map": 0.20033333333333334,
+  "commit_rate": 0.0,
+  "fc_given_commit": 0.0,
+  "coverage": 0.9889166666666667,
+  "area_med": 1000000.0,
+  "tdis_med": 60.0,
+  "rmse_committed": null
+ }
+}

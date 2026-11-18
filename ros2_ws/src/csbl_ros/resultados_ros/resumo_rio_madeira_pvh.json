@@ -1,0 +1,15 @@
+{
+  "cenario": "Rio Madeira -> Mata Ciliar -> Malha Urbana (Av. Calama / IFRO)",
+  "imagens": 120,
+  "t_saida_rio_s": 12.0,
+  "t_saida_mata_ciliar_s": 54.0,
+  "t_primeira_localizacao": 58.0,
+  "tempo_apos_sair_da_mata_s": 4.0,
+  "falso_compromisso": 0.0,
+  "falso_compromisso_map_pontual": 0.3416666666666667,
+  "falso_compromisso_top1": 0.325,
+  "disponibilidade": 0.525,
+  "erro_mediano_comprometido": 3.028988373940384,
+  "erro_p95_comprometido": 6.874298445511385,
+  "erro_final_120s": 4.086788911613672
+}

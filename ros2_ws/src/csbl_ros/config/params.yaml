@@ -1,0 +1,28 @@
+# Parâmetros da demo. Os valores batem com tools/ (calibração e avaliação offline).
+csbl_sim:
+  ros__parameters:
+    seed: 43                 # voo com ambiguidade antes de localizar (mude para outro voo)
+    fator_tempo: 1.0         # 2.0 = 2x mais rápido
+    duracao_s: 300.0         # duração do voo em s (0.0 = sem fim)
+    velocidade: 12.0         # m/s
+    altitude: 300.0          # m
+    fov_deg: 60.0
+    cam_px: 128
+    taxa_img_hz: 1.0
+    janelas_gnss: [0.0, 0.0] # sem GNSS no voo todo. Ex.: [0.0, 20.0] = GNSS só nos 20 s iniciais
+
+csbl_estimador:
+  ros__parameters:
+    celula_m: 20.0           # deve ser múltiplo da resolução do mapa (4 m/px no sintético)
+    tau: 0.08
+    eps: 0.02
+    alpha: 0.10
+    r_compromisso: 60.0      # m
+    n_consecutivos: 3
+    altitude: 300.0          # do barômetro (mesma do sim)
+    fov_deg: 60.0
+    publicar_crenca: true
+
+csbl_avaliador:
+  ros__parameters:
+    r_ok: 60.0

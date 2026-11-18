@@ -1,0 +1,23 @@
+{
+  "cenario": "Porto Velho: GNSS ativo [0, 15s] + Perda sobre a Mata Ciliar (15s a 120s)",
+  "imagens": 120,
+  "disponibilidade_com_gnss15s": 1.0,
+  "disponibilidade_sem_gnss": 0.525,
+  "falso_compromisso_com_gnss15s": 0.0,
+  "falso_compromisso_sem_gnss": 0.0,
+  "mata_erro_mediano_csbl_gnss15s": 5.510381239466347,
+  "mata_rmse_csbl_gnss15s": 6.500653811955324,
+  "mata_erro_max_csbl_gnss15s": 9.801773593725171,
+  "mata_rmse_imu_pura": 15.424971922454091,
+  "mata_erro_max_imu_pura": 31.122545854806365,
+  "urbano_erro_mediano_csbl_gnss15s": 3.3988472942375756,
+  "urbano_erro_mediano_csbl_sem_gnss": 3.2010009935886536,
+  "urbano_erro_mediano_imu_pura": 93.22220806832343,
+  "pos_gnss_erro_mediano_csbl": 3.8211961646852832,
+  "pos_gnss_erro_p95_csbl": 9.372592270170475,
+  "pos_gnss_erro_mediano_imu_pura": 52.77444279539578,
+  "pos_gnss_erro_max_imu_pura": 185.30733876000733,
+  "erro_final_120s_csbl_gnss15s": 2.6001358123673985,
+  "erro_final_120s_csbl_sem_gnss": 4.086788911613672,
+  "erro_final_120s_imu_pura": 185.30733876000733
+}

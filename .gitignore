@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# ROS 2 / colcon (gerados pelo build)
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+rosbag2_*/
+
+# Saídas temporárias das ferramentas
+ros2_ws/src/csbl_ros/resultados/quadros/
+artigo/*.npy
+
+# Pacote original (o conteúdo já está extraído no repositório)
+*.zip
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.claude/

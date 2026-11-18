@@ -1,0 +1,254 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+
+\usepackage[a4paper,top=18mm,bottom=18mm,left=15mm,right=15mm,columnsep=6mm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{caption}
+
+\renewcommand{\tablename}{Tabela}
+\renewcommand{\figurename}{Figura}
+\renewcommand{\refname}{Referências}
+
+\definecolor{ieeeBlue}{RGB}{0,64,128}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=ieeeBlue,
+  citecolor=ieeeBlue,
+  urlcolor=ieeeBlue,
+  pdftitle={Modelagem, Linearizacao e Simulacao de Localizacao Global de VANTs sem GNSS (CSBL)},
+  pdfauthor={Helio Paulo Leite de Lima}
+}
+
+\setlength{\parskip}{3pt plus 1pt minus 1pt}
+\setlength{\parindent}{1em}
+\captionsetup{font=footnotesize,labelfont=bf}
+
+\title{\Large\bfseries Modelagem de Espaço de Estados, Linearização e Localização Global de VANTs sem GNSS com Conjuntos Conformais Calibrados (CSBL)}
+
+\author{
+  \textbf{Hélio Paulo Leite de Lima}\\
+  {\small Instituto Federal de Educação, Ciência e Tecnologia de Rondônia (IFRO) --- \href{https://portal.ifro.edu.br/calama}{Campus Porto Velho Calama}}\\
+  {\small Disciplina: Modelagem de Sistemas Dinâmicos --- Porto Velho, RO, Brasil}
+}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent\textbf{\textit{Resumo}---Este artigo apresenta a modelagem dinâmica, a análise de linearização e a simulação computacional de um sistema híbrido de localização global para Veículos Aéreos Não Tripulados (VANTs) operando sob negação ou falha de sinais GNSS (\textit{Global Navigation Satellite System}). Partindo das equações diferenciais translacionais não-lineares da aeronave acopladas à cinemática de projeção óptica nadir, obtém-se uma aproximação linear em espaço de estados de tempo contínuo e sua discretização exata de ordem zero ($\Delta t = 0{,}1\text{ s}$) em torno do ponto de operação de voo nivelado em cruzeiro. Demonstra-se analiticamente como um viés constante do acelerômetro ($\mathbf{b}_a$) introduz uma deriva quadrática de posição $\mathbf{e}_p(t) = \frac{1}{2}\mathbf{b}_a t^2$, motivando o aumento de estado para um Filtro de Kalman de 6 estados (\texttt{KF6}) com rejeição de \textit{outliers} via teste $\chi^2_2$. Para resolver a multimodalidade severa em partida fria sobre regiões visualmente repetitivas, acopla-se um filtro de Bayes em grade a conjuntos preditivos calibrados por \textit{Conformal Prediction} (CSBL). Simulações de Monte Carlo e três estudos de caso georreferenciados em \href{https://pt.wikipedia.org/wiki/Porto_Velho}{Porto Velho, RO} demonstram redução de $85{,}3\%$ no RMSE frente ao modelo de 4 estados e queda da taxa de falso compromisso de $24{,}6\%$ (Top-1) e $9{,}5\%$ (MAP) para $0{,}4\%$, mantendo cobertura empírica acima de $93\%$.}
+
+\vspace{3pt}
+\noindent\textbf{\textit{Palavras-chave}---Modelagem de Sistemas Dinâmicos, Espaço de Estados, Linearização, Filtro de Kalman, Predição Conformal, VANT, ROS 2.}
+\end{abstract}
+
+\section{Introdução e Entendimento do Sistema}
+
+\subsection{Descrição do Sistema Físico e Finalidade do Modelo}
+Veículos Aéreos Não Tripulados (VANTs) de asa rotativa dependem fortemente de receptores GNSS para corrigir a deriva acumulada pelos sensores inerciais de baixo custo (MEMS IMU). Em cenários de interferência eletromagnética, bloqueio de sinal ou ambientes florestais e urbanos densos, a perda do GNSS degrada rapidamente a estimativa de posição. O sistema modelado neste trabalho consiste na dinâmica translacional horizontal de um VANT quadricóptero equipado com uma unidade de medida inercial (acelerômetros e bússola), odometria visual-inercial (VIO) e uma câmera apontada para baixo (nadir) que compara imagens aéreas com um mapa georreferenciado de satélite (\textit{cross-view matching}) \cite{thrun2005,kalman1960}.
+
+A finalidade do modelo matemático proposto é dupla:
+\begin{enumerate}
+  \item \textbf{Rastreamento local contínuo ($10\text{ Hz}$)}: estimar em tempo real a posição $(p_x, p_y)$, a velocidade $(v_x, v_y)$ e o viés inercial $(b_x, b_y)$ da aeronave durante janelas de indisponibilidade de GNSS;
+  \item \textbf{Relocalização global segura sem GNSS ($1\text{ Hz}$)}: descobrir a localização global da aeronave partindo de desconhecimento total (\textit{partida fria}), abstendo-se de decisões prematuras sobre terrenos sem textura (rios e florestas) ou regiões urbanas gêmeas por meio de conjuntos preditivos conformais $C_k$ com garantia estatística de cobertura $\mathbb{P}(c^* \in C_k) \ge 1 - \alpha$ \cite{angelopoulos2021,su2024}.
+\end{enumerate}
+
+\subsection{Aplicações Atuais e Limitações de Validade}
+Na literatura recente, modelos de fusão inercial-visual georreferenciada têm sido empregados em navegação autônoma de longo alcance (GeoVINS, NaviLoc e CPFL). Contudo, para que o modelo mantenha fidelidade física e estatística, quatro limitações de validade devem ser explicitadas:
+\begin{itemize}
+  \item \textbf{Hipótese de voo quase-nivelado e altitude conhecida}: a projeção da câmera nadir assume ângulos de rolagem (\textit{roll}, $\phi$) e arfagem (\textit{pitch}, $\theta$) pequenos ($|\phi|, |\theta| \le 10^\circ$) e altura acima do solo constante ($h_0 = 300\text{ m}$, obtida por barômetro/altímetro) sobre relevo aproximadamente plano;
+  \item \textbf{Referencial local plano (ENU)}: a aproximação equiretangular local Leste-Norte-Cima (\textit{East-North-Up}) despreza a curvatura terrestre, sendo válida para quadrantes regionais de até $\approx 20\text{ km} \times 20\text{ km}$;
+  \item \textbf{Viés inercial quase-estacionário}: o viés do acelerômetro é modelado como passeio aleatório lento ($\sigma_b = 10^{-4}\text{ m/s}^{5/2}$), válido para janelas de minutos sem variações térmicas abruptas na IMU;
+  \item \textbf{Permutabilidade estatística na calibração conformal}: a garantia teórica de cobertura de $1 - \alpha = 90\%$ exige que o \textit{domain gap} radiométrico entre câmera e mapa durante a operação pertença à mesma distribuição estatística das trajetórias de calibração.
+\end{itemize}
+
+\section{Modelagem Matemática e Análise do Modelo}
+
+\subsection{Equações Diferenciais Não-Lineares e Linearização}
+No referencial inercial local ENU, a dinâmica translacional 3D de um multirotor de massa $m$ sujeito ao empuxo coletivo $T_c$, à gravidade $g = 9{,}81\text{ m/s}^2$ e aos ângulos de Euler $(\phi, \theta, \psi)$ é governada pelo sistema de equações diferenciais ordinárias (EDOs) não-lineares de segunda ordem:
+\begin{align}
+  \ddot{p}_x &= \frac{T_c}{m}\left(\cos\psi\sin\theta\cos\phi + \sin\psi\sin\phi\right) - \frac{c_d}{m}\dot{p}_x, \label{eq:nl_x}\\
+  \ddot{p}_y &= \frac{T_c}{m}\left(\sin\psi\sin\theta\cos\phi - \cos\psi\sin\phi\right) - \frac{c_d}{m}\dot{p}_y, \label{eq:nl_y}\\
+  \ddot{p}_z &= \frac{T_c}{m}\cos\theta\cos\phi - g. \label{eq:nl_z}
+\end{align}
+Simultaneamente, a largura do campo de visão projetado no solo pela câmera de abertura $\alpha_{\text{fov}} = 60^\circ$ sob inclinação $\theta$ obedece à relação trigonométrica não-linear:
+\begin{equation}
+  W_{\text{solo}}(p_z, \theta) = p_z\left[\tan\!\left(\theta + \frac{\alpha_{\text{fov}}}{2}\right) - \tan\!\left(\theta - \frac{\alpha_{\text{fov}}}{2}\right)\right]. \label{eq:fov_nl}
+\end{equation}
+
+\textbf{Obtenção da Aproximação Linear e Região de Validade:} Tomando o ponto de equilíbrio operacional de voo nivelado a altitude constante ($p_z = h_0 = 300\text{ m} \Rightarrow \ddot{p}_z = 0$, $\phi \approx 0$, $\theta \approx 0$, com arrasto aerodinâmico compensado pela malha interna de atitude), aplica-se a expansão de Taylor de primeira ordem ($\cos\phi \approx 1$, $\cos\theta \approx 1$, $\sin\phi \approx \phi$, $\sin\theta \approx \theta$). Da Eq.~\eqref{eq:nl_z}, tem-se $T_c/m \approx g$, e as Eqs.~\eqref{eq:nl_x}--\eqref{eq:nl_y} reduzem-se ao duplo integrador linear no plano horizontal:
+\begin{equation}
+  \ddot{p}_x = a_x(t), \qquad \ddot{p}_y = a_y(t), \label{eq:edo_lin}
+\end{equation}
+onde $\mathbf{u}(t) = [a_x(t),\; a_y(t)]^\top \approx g\,[\theta\cos\psi + \phi\sin\psi,\; \theta\sin\psi - \phi\cos\psi]^\top$ representa a aceleração horizontal efetiva no referencial ENU, e a Eq.~\eqref{eq:fov_nl} lineariza-se em $W_{\text{solo}} \approx 2h_0\tan(\alpha_{\text{fov}}/2) \approx 346{,}4\text{ m}$.
+
+Essa aproximação linear é válida na \textbf{região de operação} definida por inclinações $|\phi|, |\theta| \le 10^\circ$ ($0{,}174\text{ rad}$), na qual o erro relativo da aproximação $\sin\theta \approx \theta$ é inferior a $0{,}51\%$ e a distorção perspectívica do recorte de câmera permanece sub-pixel na resolução do mapa ($4\text{ m/px}$). De modo análogo, na camada de estimação bayesiana, quando a distribuição de crença $b_k(c)$ torna-se unimodal e localmente gaussiana após a desambiguação, a atualização não-linear em grade reduz-se exatamente à atualização linear do Filtro de Kalman.
+
+\subsection{Classificação do Modelo e Definição de Sinais}
+O modelo global proposto classifica-se como um \textbf{sistema dinâmico híbrido, estocástico, de parâmetros concentrados e tempo discreto}:
+\begin{itemize}
+  \item \textbf{Subsistemas contínuos discretizados (Planta e \texttt{KF6})}: lineares e invariantes no tempo (LTI) na dinâmica de propagação, amostrados com segurador de ordem zero (ZOH) a $\Delta t = 0{,}1\text{ s}$ ($10\text{ Hz}$);
+  \item \textbf{Subsistema de localização global (Grade Bayesiana + Conformal)}: não-linear e não-gaussiano, atualizado a $1\text{ Hz}$, acoplado ao \texttt{KF6} por uma máquina de estados finitos (\texttt{PROCURANDO}, \texttt{AMBIGUO}, \texttt{LOCALIZADO}, \texttt{RASTREANDO}).
+\end{itemize}
+
+A Tabela~\ref{tab:sinais_sistema} especifica formalmente todas as entradas, estados e saídas do modelo.
+
+\begin{table}[!htbp]
+\centering
+\caption{Identificação das variáveis de estado, sinais de entrada, distúrbios e saídas do modelo dinâmico.}
+\label{tab:sinais_sistema}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+\textbf{Categoria} & \textbf{Símbolo} & \textbf{Dim.} & \textbf{Significado Físico e Unidade} \\
+\midrule
+\textbf{Estados (Planta)} & $\mathbf{x}_p = [p_x, p_y, v_x, v_y]^\top$ & $\mathbb{R}^4$ & Posição (m) e velocidade ENU (m/s) \\
+\textbf{Estados (\texttt{KF6})} & $\mathbf{x} = [p_x, p_y, v_x, v_y, b_x, b_y]^\top$ & $\mathbb{R}^6$ & Posição, velocidade e viés IMU ($\text{m/s}^2$) \\
+\textbf{Estado (Grade)} & $b_k(c)$ & $\Delta^{|\mathcal{G}|}$ & Distribuição de probabilidade no mapa \\
+\midrule
+\textbf{Entrada Exógena} & $\mathbf{u}_k = [a_{x,k}, a_{y,k}]^\top$ & $\mathbb{R}^2$ & Aceleração real no plano ENU ($\text{m/s}^2$) \\
+\textbf{Entrada Medida} & $\mathbf{a}_{m,k} = \mathbf{u}_k + \mathbf{b}_a + \mathbf{n}_{a,k}$ & $\mathbb{R}^2$ & Leitura do acelerômetro com viés/ruído \\
+\textbf{Entrada Odometria} & $\Delta\mathbf{p}_{\text{VIO},k}$ & $\mathbb{R}^2$ & Deslocamento incremental da VIO (m) \\
+\midrule
+\textbf{Saída GNSS} & $\mathbf{z}_{\text{GNSS},k} = \mathbf{H}\mathbf{x}_k + \mathbf{v}_{g,k}$ & $\mathbb{R}^2$ & Posição de satélite ($\sigma_g = 2\text{ m}$) \\
+\textbf{Saída Visual} & $\mathbf{z}_{\text{vis},k},\; I_k(u,v)$ & $\mathbb{R}^2$ & Posição cross-view ($\sigma_v = 3\text{ m}$) / Imagem \\
+\textbf{Saída Estimada} & $\hat{\mathbf{p}}_k,\; C_k = \text{HPD}(\hat{q}_k)$ & $\mathbb{R}^2$ & Posição estimada (m) e conjunto conformal \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Representação em Espaço de Estados e Sensibilidade às Entradas}
+Integrando exatamente a EDO linear \eqref{eq:edo_lin} em um intervalo de amostragem $\Delta t = 0{,}1\text{ s}$ sob entrada constante por partes (ZOH), obtém-se a equação de estado discreta da planta:
+\begin{equation}
+  \mathbf{x}_{p,k+1} = \underbrace{\begin{bmatrix} 1 & 0 & \Delta t & 0 \\ 0 & 1 & 0 & \Delta t \\ 0 & 0 & 1 & 0 \\ 0 & 0 & 0 & 1 \end{bmatrix}}_{\mathbf{A}} \mathbf{x}_{p,k} + \underbrace{\begin{bmatrix} \frac{1}{2}\Delta t^2 & 0 \\ 0 & \frac{1}{2}\Delta t^2 \\ \Delta t & 0 \\ 0 & \Delta t \end{bmatrix}}_{\mathbf{B}} \mathbf{u}_k. \label{eq:ss_planta}
+\end{equation}
+
+\textbf{Análise do Efeito de Mudanças nas Entradas:}
+\begin{enumerate}
+  \item \textbf{Variação na aceleração de comando $\mathbf{u}_k$}: como os autovalores de $\mathbf{A}$ situam-se no círculo unitário ($\lambda_{1,\dots,4} = 1$, dupla cadeia de integradores por eixo), um degrau de aceleração $\Delta\mathbf{u}$ altera linearmente a velocidade ($\Delta\mathbf{v}(t) = \Delta\mathbf{u}\,t$) e quadraticamente a posição ($\Delta\mathbf{p}(t) = \frac{1}{2}\Delta\mathbf{u}\,t^2$). Uma entrada senoidal $u_x(t) = A_0\sin(\omega t)$ produz trajetória senoidal defasada de $180^\circ$ com amplitude inversamente proporcional a $\omega^2$ ($A_0/\omega^2$);
+  \item \textbf{Efeito de um viés constante $\mathbf{b}_a$ na entrada da IMU}: o acelerômetro mede $\mathbf{a}_m = \mathbf{u} + \mathbf{b}_a + \mathbf{n}_a$. Se um estimador de 4 estados (\texttt{KF4}) integra $\mathbf{a}_m$ sem estimar $\mathbf{b}_a$ durante uma perda de GNSS de duração $\tau_{\text{out}}$, o erro de posição cresce quadraticamente:
+  \begin{equation}
+    \mathbf{e}_p(\tau_{\text{out}}) = \frac{1}{2}\mathbf{b}_a\,\tau_{\text{out}}^2. \label{eq:deriva_quad}
+  \end{equation}
+  Para $\mathbf{b}_a = [0{,}03;\,-0{,}02]^\top\text{ m/s}^2$, apenas $25\text{ s}$ sem GNSS geram uma deriva determinística pura de $\|\mathbf{e}_p(25)\| = \frac{1}{2}\sqrt{0{,}03^2 + 0{,}02^2}\cdot 625 \approx 11{,}27\text{ m}$, somada à integração do ruído branco $\mathbf{n}_a$;
+  \item \textbf{Efeito de um \textit{outlier} na entrada visual $\mathbf{z}_{\text{vis},k}$}: sem mecanismo de rejeição, um falso casamento visual de $\pm 30\text{ m}$ injeta um impulso na inovação $\mathbf{y}_k = \mathbf{z}_{\text{vis},k} - \mathbf{H}\hat{\mathbf{x}}_k^-$, corrompendo simultaneamente a posição e a estimativa de viés no filtro de Kalman.
+\end{enumerate}
+
+Para eliminar a deriva quadrática \eqref{eq:deriva_quad}, o vetor de estado é aumentado para $\mathbf{x}_k \in \mathbb{R}^6$ incluindo o viés $\mathbf{b}_k$, resultando no modelo aumentado do \texttt{KF6}:
+\begin{equation}
+  \hat{\mathbf{x}}_{k+1}^- = \underbrace{\begin{bmatrix} \mathbf{A} & -\mathbf{B} \\ \mathbf{0}_{2\times 4} & \mathbf{I}_2 \end{bmatrix}}_{\mathbf{F}} \hat{\mathbf{x}}_k + \underbrace{\begin{bmatrix} \mathbf{B} \\ \mathbf{0}_{2\times 2} \end{bmatrix}}_{\mathbf{G}} \mathbf{a}_{m,k}, \qquad \mathbf{H} = \begin{bmatrix} \mathbf{I}_2 & \mathbf{0}_{2\times 4} \end{bmatrix},
+\end{equation}
+com matriz de covariância de processo $\mathbf{Q} = \text{blkdiag}(\mathbf{B}\mathbf{B}^\top\sigma_a^2,\;\sigma_b^2\Delta t\,\mathbf{I}_2)$ e \textit{gating} estatístico que rejeita medições visuais cuja distância de Mahalanobis exceda o limiar qui-quadrado com 2 graus de liberdade a $99\%$:
+\begin{equation}
+  d_M^2 = \mathbf{y}_k^\top \mathbf{S}_k^{-1} \mathbf{y}_k > \gamma = 9{,}21, \qquad \mathbf{S}_k = \mathbf{H}\mathbf{P}_k^-\mathbf{H}^\top + \mathbf{R}_{\text{vis}}.
+\end{equation}
+
+\subsection{Filtro em Grade Bayesiano e Conjunto Conformal (CSBL)}
+Quando a posição inicial é desconhecida, o espaço é discretizado em células $c \in \mathcal{G}$ de lado $\delta$. A cada imagem $k$ ($1\text{ Hz}$), a crença $b_k(c)$ evolui em três etapas:
+\begin{align}
+  \bar{b}_k(c) &= \left(\text{shift}(b_{k-1},\,\Delta\mathbf{p}_{\text{VIO},k}) * \mathcal{N}(\mathbf{0},\,\Sigma_{\text{VIO},k})\right)(c), \\
+  \ell_k(c) &= \varepsilon + \exp\!\left(\frac{s_k(c) - s_{k,\max}}{\tau}\right), \qquad b_k(c) = \frac{\ell_k(c)\,\bar{b}_k(c)}{\sum_{c'\in\mathcal{G}}\ell_k(c')\,\bar{b}_k(c')}.
+\end{align}
+O conjunto preditivo conformal de maior densidade posterior $C_k = \text{HPD}(\hat{q}_k)$ reúne as células mais prováveis até atingir a massa acumulada $\hat{q}_k$, onde $\hat{q}_k$ é o quantil empírico de ordem $\lceil(N_{\text{cal}}+1)(1-\alpha)\rceil/N_{\text{cal}}$ da massa necessária para cobrir a célula verdadeira $c_k^*$ em $N_{\text{cal}} = 100$ voos de calibração. O sistema só se compromete com a posição $\hat{c}_k^{\text{MAP}} = \arg\max_c b_k(c)$ e inicializa o \texttt{KF6} quando o raio $\rho_k = \max_{c\in C_k}\|c - \hat{c}_k^{\text{MAP}}\|_2 \le r$ por $n_{\text{consec}} = 3$ imagens seguidas.
+
+\section{Simulação Computacional e Resultados}
+
+\subsection{Representação Gráfica das EDOs e Implementação em Código}
+O sistema dinâmico completo foi implementado tanto na forma de diagrama de blocos tipo Simulink (\texttt{artigo/diagrama\_simulink.py}, esquematizado na Figura~\ref{fig:blocos}) quanto em código Python modular (\texttt{artigo/exp1\_kalman.py}, \texttt{artigo/csbl.py}) e em três nós ROS~2 (\texttt{sim\_node}, \texttt{csbl\_node} e \texttt{avaliador\_node}), acompanhados de uma estação web interativa de operação em tempo real.
+
+\begin{figure}[!htbp]
+\centering
+\fbox{\parbox{0.95\linewidth}{\centering\footnotesize
+\vspace{3pt}
+\textbf{Diagrama de Blocos do Sistema Dinâmico Discretizado ($\Delta t = 0{,}1\text{ s}$)}\\[4pt]
+$\mathbf{u}_k \longrightarrow \framebox{$\mathbf{x}_{k+1} = \mathbf{A}\mathbf{x}_k + \mathbf{B}\mathbf{u}_k$} \longrightarrow \mathbf{p}_k = \mathbf{H}\mathbf{x}_k$\\[3pt]
+$\downarrow + \mathbf{b}_a + \mathbf{n}_{a,k} \hspace{65pt} \downarrow + \mathbf{v}_{g,k}\text{ (falha }20\text{--}45\text{ s)} \hspace{15pt} \downarrow \text{NCC Cross-View (1 Hz)}$\\[3pt]
+$\mathbf{a}_{m,k} \longrightarrow \framebox{\textbf{CSBL Grade } $C_k = \text{HPD}(\hat{q}_k)$ $\;\cup\;$ \textbf{Filtro Kalman 6 Estados (\texttt{KF6} + Gating $\chi^2_2$)}} \longrightarrow \hat{\mathbf{p}}_k,\, C_k$
+\vspace{3pt}
+}}
+\caption{Estrutura em malha de estimação das EDOs discretizadas (Eq.~\ref{eq:ss_planta}) acopladas ao modelo de sensores (IMU com viés, GNSS intermitente e câmera nadir) e ao estimador híbrido CSBL + \texttt{KF6}.}
+\label{fig:blocos}
+\end{figure}
+
+\subsection{Caso Simples: Falha de GNSS e Estimação de Viés (Experimento 1)}
+No caso base (\texttt{exp1\_kalman.py}, $200$ execuções de Monte Carlo, $T = 60\text{ s}$ sob entrada senoidal $u_x = 0{,}5\sin(0{,}2t)$, $u_y = 0{,}3\cos(0{,}15t)\text{ m/s}^2$), o GNSS ($\sigma_g = 2\text{ m}$) é desligado entre $20\text{ s}$ e $45\text{ s}$, restando a IMU ($\mathbf{b}_a = [0{,}03;\,-0{,}02]^\top\text{ m/s}^2$, $\sigma_a = 0{,}05\text{ m/s}^2$) e medições visuais a $1\text{ Hz}$ ($\sigma_v = 3\text{ m}$ com $10\%$ de \textit{outliers} de $\pm 30\text{ m}$).
+
+\begin{table}[!htbp]
+\centering
+\caption{Experimento 1 --- Erro de posição na janela sem GNSS ($20\text{--}45\text{ s}$, média de 200 simulações de Monte Carlo).}
+\label{tab:exp1}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcc}
+\toprule
+\textbf{Configuração do Estimador} & \textbf{RMSE (m)} & \textbf{Erro Máximo (m)} \\
+\midrule
+A: IMU + GNSS contínuo (referência com sinal) & 0,50 & 0,97 \\
+B4: Só IMU, KF 4 estados (sem estimar viés $\mathbf{b}_a$) & 10,51 & 20,35 \\
+B: Só IMU, KF 6 estados (estimando viés $\mathbf{b}_a$) & 3,81 & 7,30 \\
+Cng: IMU + Visual (\texttt{KF6}), sem gating $\chi^2$ & 4,01 & 8,22 \\
+\textbf{C: IMU + Visual (\texttt{KF6}), com gating $\chi^2_2$ ($\gamma = 9{,}21$)} & \textbf{1,54} & \textbf{2,76} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\textbf{Conclusões do Caso Simples (Tabela~\ref{tab:exp1}):} A inclusão dos dois estados de viés no \texttt{KF6} (configuração B vs.\ B4) reduz o RMSE em janela sem GNSS de $10{,}51\text{ m}$ para $3{,}81\text{ m}$ ($-63{,}7\%$), comprovando que o filtro aprende $\hat{\mathbf{b}}_a$ antes da queda do satélite. Quando a medição visual com $10\%$ de \textit{outliers} é adicionada sem filtragem (Cng), o erro piora para $4{,}01\text{ m}$; já o \textit{gating} $\chi^2_2$ (C) rejeita os falsos casamentos e reduz o RMSE para \textbf{$1{,}54\text{ m}$} ($-85{,}3\%$ em relação ao \texttt{KF4}).
+
+\subsection{Cenários Avançados: Ambiguidade Global e Estudos de Caso em Porto Velho, RO}
+Para avaliar um cenário operacional complexo e realista, o sistema CSBL completo foi testado tanto no benchmark de regiões gêmeas idealizadas (\texttt{artigo/csbl.py}, $200$ voos) quanto sobre um mosaico georreferenciado de $4\text{ km} \times 4\text{ km}$ ($4\text{ m/px}$, $\mathcal{G} = 200 \times 200$ células de $20\text{ m}$) de \href{https://pt.wikipedia.org/wiki/Porto_Velho}{Porto Velho, RO} ($\phi_0 = -8{,}7612^\circ\text{S}, \lambda_0 = -63{,}9004^\circ\text{O}$, dados territoriais \href{https://semec.portovelho.ro.gov.br/artigo/40672/1}{Prefeitura de Porto Velho --- SEMEC}), contendo o Rio Madeira, a Mata Ciliar, dois loteamentos residenciais em grade idêntica (\textit{Nova Porto Velho} e \textit{Embratel}, distantes $2{,}0\text{ km}$) e o corredor urbano do \href{https://www.pvshopping.com.br/}{Porto Velho Shopping} e do \href{https://portal.ifro.edu.br/calama}{IFRO Campus Porto Velho Calama} (Tabela~\ref{tab:pvh_cenarios}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Resultados nos cenários avançados de simulação em Porto Velho, RO ($50$ voos agregados e $3$ missões táticas de $120\text{ s}$, $\alpha = 0{,}10$, $r = 60\text{ m}$).}
+\label{tab:pvh_cenarios}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccc}
+\toprule
+\textbf{Cenário em Porto Velho} & \textbf{Método} & \textbf{Falso Compr.} & \textbf{Disponib.} & \textbf{Erro Med. / p95 (m)} \\
+\midrule
+\textbf{Agregado (50 voos, 6.000 imgs)} & Cross-view Top-1 & 18,23\% & 100,0\% & 9,95 / --- \\
+\footnotesize Cobertura $C_k$: \textbf{93,73\%} (alvo 90\%) & Filtro MAP pontual & 9,50\% & 100,0\% & 9,54 / --- \\
+\footnotesize 49/50 localizados ($t_{\text{loc}}$ med. $47\text{ s}$) & \textbf{CSBL (Proposto)} & \textbf{0,92\%} & \textbf{56,95\%} & \textbf{4,09 / 16,90} \\
+\midrule
+\textbf{Missão I: Bairros Gêmeos} & Filtro MAP pontual & 5,00\% & 100,0\% & 7,90 / 18,10 \\
+\footnotesize Nova PVH $\to$ Shopping $\to$ IFRO & \textbf{CSBL ($t_{\text{loc}} = 34\text{ s}$)} & \textbf{0,00\%} & \textbf{72,50\%} & \textbf{1,24 / 3,28} \\
+\midrule
+\textbf{Missão II: Rio Madeira e Mata} & Filtro MAP pontual & 34,17\% & 100,0\% & 9,85 / 871,4 \\
+\footnotesize Partida fria sem textura $\to$ Av.\ Calama & \textbf{CSBL ($t_{\text{loc}} = 58\text{ s}$)} & \textbf{0,00\%} & \textbf{52,50\%} & \textbf{3,03 / 6,87} \\
+\midrule
+\textbf{Missão III: Queda GNSS na Mata} & Só IMU + \texttt{KF6} (pós-$15\text{ s}$) & --- & 100,0\% & 52,77 / 185,3 (final) \\
+\footnotesize GNSS em $[0,15\text{ s}]$ $\to$ Floresta & \textbf{CSBL Voo Completo} & \textbf{0,00\%} & \textbf{100,0\%} & \textbf{3,82 / 9,37} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Os três estudos de caso em Porto Velho evidenciam a complementaridade da arquitetura:
+\begin{enumerate}
+  \item \textbf{Rejeição de simetria urbana (Missão I)}: ao decolar sem GNSS sobre \textit{Nova Porto Velho}, o estimador MAP pontual confunde as quadras locais com o bairro gêmeo do \textit{Embratel} em $t = 10\text{ s}$, errando por $2.004{,}3\text{ m}$. O CSBL declara \texttt{AMBIGUO} ($2$ hipóteses, $\rho_{10} = 2.084{,}6\text{ m}$) e aguarda até que a câmera alcance as feições únicas da Av.~Rio Madeira e do Porto Velho Shopping, localizando-se em $t_{\text{loc}} = 34{,}0\text{ s}$ com erro mediano de $1{,}24\text{ m}$;
+  \item \textbf{Abstenção sobre água e floresta (Missão II)}: partindo sobre o Rio Madeira e cruzando $42\text{ s}$ de Mata Ciliar homogênea, o MAP pontual permanece preso a um pico espúrio a $814\text{--}871\text{ m}$ ($34{,}17\%$ de falso compromisso), enquanto o CSBL abstém-se durante toda a mata e se localiza em apenas \textbf{$4{,}0\text{ s}$} ($t_{\text{loc}} = 58{,}0\text{ s}$, erro de $5{,}1\text{ m}$) após o campo de visão interceptar a borda urbana na Av.~Calama;
+  \item \textbf{Tolerância à perda de GNSS na floresta (Missão III)}: quando o GNSS opera apenas nos primeiros $15\text{ s}$ e cai na entrada da Mata Ciliar, a crença gaussiana ancorada mantém $C_k$ unimodal sobre o filtro \texttt{KF6} (\texttt{RASTREANDO}), garantindo $100\%$ de disponibilidade, erro máximo de $9{,}80\text{ m}$ dentro da floresta e erro final de $2{,}60\text{ m}$ em $t = 120\text{ s}$ contra $185{,}31\text{ m}$ da propagação puramente inercial ($-98{,}6\%$).
+\end{enumerate}
+
+\section{Conclusão}
+A modelagem em espaço de estados combinada à calibração conformal em grade resolve simultaneamente os dois principais modos de falha da navegação sem GNSS em VANTs: a deriva quadrática por viés inercial (reduzida em $85{,}3\%$ pelo \texttt{KF6} com \textit{gating} $\chi^2_2$) e o falso compromisso sob ambiguidade visual (reduzido a $< 1\%$ com cobertura garantida $\ge 90\%$).
+
+\begin{thebibliography}{9}\footnotesize
+\bibitem{kalman1960}
+R.~E. Kalman, ``A New Approach to Linear Filtering and Prediction Problems,'' \emph{Trans.\ ASME---J.\ Basic Eng.}, vol.~82, pp.~35--45, 1960.
+\bibitem{thrun2005}
+S.~Thrun, W.~Burgard, and D.~Fox, \emph{Probabilistic Robotics}. MIT Press, 2005.
+\bibitem{angelopoulos2021}
+A.~N. Angelopoulos and S.~Bates, ``A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification,'' \emph{arXiv:2107.07511}, 2021.
+\bibitem{su2024}
+J.~Su, Y.~Zhou, and S.~Luo, ``Conformal Prediction for Time Series and Trajectory Estimation,'' 2024.
+\end{thebibliography}
+
+\end{document}

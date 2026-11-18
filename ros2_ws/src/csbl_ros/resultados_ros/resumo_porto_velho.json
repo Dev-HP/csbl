@@ -1,0 +1,11 @@
+{
+ "imagens": 120,
+ "falso_compromisso": 0.0,
+ "falso_compromisso_map_pontual": 0.03333333333333333,
+ "disponibilidade": 0.725,
+ "erro_mediano_comprometido": 2.6912839814040326,
+ "erro_rmse_comprometido": 3.302746171468162,
+ "erro_p95_comprometido": 4.371384266115751,
+ "erro_final_m": 4.763732779786156,
+ "t_primeira_localizacao": 34.0
+}

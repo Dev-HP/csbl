@@ -1,0 +1,22 @@
+# Testes do núcleo do CSBL (sem ROS) a cada push e pull request.
+name: Testes do núcleo
+
+on:
+  push:
+    paths: ["ros2_ws/**", ".github/workflows/testes.yml"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ros2_ws/src/csbl_ros
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy opencv-python-headless pytest
+      - run: python -m pytest test/ -q

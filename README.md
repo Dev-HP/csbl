@@ -1,0 +1,217 @@
+# CSBL — Localização de UAV sem GNSS por imagens de satélite com conjuntos calibrados
+
+**Conformal Set-Based Localization.** O drone estima onde está sem GNSS, combinando o próprio
+movimento (IMU/VIO) com a comparação entre a câmera e imagens de satélite. Em vez de chutar uma
+posição, ele mantém um **conjunto de hipóteses** calibrado por Conformal Prediction e só se
+**compromete** com uma posição quando o conjunto fica pequeno. Antes disso, declara **ambiguidade**.
+
+Projeto de pesquisa (IFRO) — Hélio Paulo Leite de Lima.
+
+## 1. Estado
+
+| Parte | Situação |
+|---|---|
+| Modelagem e experimentos do artigo (KF + protótipo CSBL) | ✅ `artigo/`, resultados reproduzíveis |
+| Núcleo do CSBL com câmera real simulada (NCC cross-view sobre mapa de satélite) | ✅ `ros2_ws/src/csbl_ros/csbl_ros/core/`, 9/9 testes aprovados |
+| Calibração conformal e avaliação em 50 voos | ✅ `tools/calibrar.py`, `tools/avaliar.py` |
+| Pacote ROS 2 (sim + estimador + avaliador + launch + RViz) | ✅ timestamp `builtin_interfaces/msg/Time` (`self.sim.t`) e `OnProcessExit` (`duracao_s:=120.0`) |
+| **Validação ROS 2 (seeds 7, 20 e 43) e vídeo da demo** | ✅ `ros2_ws/src/csbl_ros/resultados_ros/` (`demo_seed43.mp4`, CSVs e JSONs validados) |
+| Mapa real (GeoTIFF de duas datas) | ⬜ opcional, ferramenta pronta (`tools/preparar_mapa_geotiff.py`) |
+
+## 2. Estrutura
+
+```
+./
+├── README.md                     este arquivo
+├── LICENSE                       MIT
+├── CLAUDE.md                     tarefas e regras de validação do projeto
+├── PROMPT_CLAUDE_CODE.md         texto pronto para colar no Claude Code
+├── .github/workflows/
+│   ├── pages.yml                 publica web/ no GitHub Pages (push na main)
+│   └── testes.yml                pytest do núcleo (sem ROS)
+├── web/                          front-end: GCS interativa (HTML único, roda no navegador)
+│   └── index.html
+├── artigo/                       experimentos do artigo
+│   ├── exp1_kalman.py            Tabela 1 (KF com falha do GNSS)
+│   ├── csbl.py                   Tabela 2 (protótipo CSBL, verossimilhança sintética)
+│   ├── figs.py, diagrama_simulink.py, fig/
+│   └── csbl_results_*.json
+└── ros2_ws/src/csbl_ros/         pacote ROS 2 da demo (README próprio)
+    ├── csbl_ros/core/            mapa, câmera, cross-view, grade, conformal, KF6, simulador, estimador
+    ├── csbl_ros/nodes/           sim_node, csbl_node, avaliador_node, ros_util
+    ├── launch/demo.launch.py, config/params.yaml, config/qhat_sintetico.json, rviz/csbl.rviz
+    ├── mapas/sintetico/          mapa de 4 km x 4 km (referência + textura de "outra data")
+    ├── tools/                    gerar_mapa, calibrar, avaliar, visualizar_voo, preparar_mapa_geotiff
+    ├── resultados/               avaliacao.json, CSV por imagem (50 voos), voo_seed43.png
+    ├── resultados_ros/           demo_seed43.mp4, resumos JSON e CSVs das seeds 7, 20 e 43 via ROS 2
+    └── test/                     pytest (9 testes unitários)
+```
+
+**Como rodar o artigo:** `cd artigo && pip install -r requirements.txt && python exp1_kalman.py && TWIN=1.0 python csbl.py && python figs.py`
+
+**Como rodar a demo ROS 2:** ver `ros2_ws/src/csbl_ros/README.md`.
+
+**Front-end (GCS no navegador):** `web/index.html` é uma página única, sem build, que simula o voo e o
+estimador em JavaScript (Tailwind e Chart.js via CDN; satélite Esri World Imagery opcional; câmera do
+navegador opcional, que exige HTTPS). Para ver localmente: `python -m http.server 8000 -d web` e abrir
+`http://localhost:8000`. No GitHub, o workflow `pages.yml` publica a pasta `web/` a cada push na `main`;
+ative uma vez em **Settings → Pages → Source: GitHub Actions**. O endereço fica
+`https://<usuario>.github.io/<repositorio>/`.
+
+> A simulação da página é uma reimplementação didática em JS, separada do núcleo Python: os números
+> dela não substituem os das tabelas abaixo.
+
+## 3. Modelagem (artigo)
+
+### 3.1 Drone — cinemática 2D em espaço de estados
+
+Estado `x = [px, py, vx, vy]ᵀ`, entrada `u = [ax, ay]ᵀ`, `Δt = 0,1 s` (10 Hz), altitude constante.
+
+```
+x(k+1) = A·x(k) + B·u(k) + w(k)
+
+A = | 1 0 Δt 0  |        B = | Δt²/2   0    |
+    | 0 1 0  Δt |            | 0     Δt²/2  |
+    | 0 0 1  0  |            | Δt      0    |
+    | 0 0 0  1  |            | 0       Δt   |
+```
+
+Trajetória de teste: `u(t) = [0,5·sin(0,2t); 0,3·cos(0,15t)]` m/s², `x0 = [0; 0; 5; 2]`, 60 s.
+
+### 3.2 Sensores
+
+| Sensor | Modelo | Parâmetros |
+|---|---|---|
+| IMU (acelerômetro) | `aₘ = a + bₐ + nₐ` | `bₐ = [0,03; −0,02]` m/s², `σₐ = 0,05` m/s², 10 Hz |
+| GNSS | `z = H·x + v` | `σ = 2` m, 10 Hz, **indisponível de 20 s a 45 s** |
+| Visual (posição) | `z_v = H·x + v_v` (+ outlier) | `σ = 3` m, 1 Hz, 10% de outliers de ±30 m |
+
+`H = [I₂ 0]` seleciona a posição. Viés constante não compensado gera erro quadrático:
+`eₚ(t) = ½·bₐ·t²` → 6 m em 20 s para `bₐ = 0,03`.
+
+### 3.3 Filtro de Kalman de 6 estados (viés no estado)
+
+Estado aumentado `x = [px, py, vx, vy, bx, by]ᵀ`. A IMU é usada como entrada já descontando o viés estimado:
+
+```
+F = | A  −B |     G = | B |     Q = blkdiag(B·Bᵀ·σₐ², σ_b²·Δt·I₂),  σ_b = 1e−4
+    | 0   I |         | 0 |
+
+Predição:  x̂⁻ = F·x̂ + G·aₘ          P⁻ = F·P·Fᵀ + Q
+Correção:  K = P⁻Hᵀ(HP⁻Hᵀ + R)⁻¹     x̂ = x̂⁻ + K(z − Hx̂⁻)     P = (I − KH)P⁻
+R_GNSS = 4·I,  R_visual = 9·I,  P0 = diag(4, 4, 1, 1, 0,01, 0,01)
+```
+
+**Gating:** rejeita a medição visual se `yᵀS⁻¹y > 9,21` (χ² com 2 g.l., 99%), com `y = z − Hx̂⁻` e `S = HP⁻Hᵀ + R`.
+
+### 3.4 CSBL — crença em grade, conjunto conformal e abstenção
+
+O mapa é dividido em células `c` de lado δ. A crença `bₖ(c)` é uma distribuição discreta sobre o mapa.
+
+1. **Predição (movimento relativo / VIO):** `b̄ₖ = deslocar(bₖ₋₁, Δₖ) ∗ N(0, Σₖ)`, deslocamento seguido de borramento gaussiano. Preserva múltiplos modos.
+2. **Verossimilhança cross-view:** `ℓₖ(c) = ε + exp(sₖ(c)/τ)`, em que `sₖ(c)` é a similaridade entre a imagem da câmera e o recorte do satélite em `c`, e `ε > 0` impede que um falso match zere a posição verdadeira.
+3. **Atualização bayesiana:** `bₖ(c) ∝ ℓₖ(c)·b̄ₖ(c)`.
+4. **Conjunto calibrado:** `Cₖ` = menor conjunto de células de maior crença com massa ≥ `q̂ₖ`.
+   - **Calibração:** em `n` trajetórias independentes, o escore é `sₖ = Σ_{c: bₖ(c) ≥ bₖ(c*)} bₖ(c)`, ou seja, a massa necessária para incluir a célula verdadeira.
+   - **Quantil:** `q̂ₖ = quantil(s, ⌈(n+1)(1−α)⌉/n)`, calculado por instante `k`.
+   - **Garantia:** `P(c* ∈ Cₖ) ≥ 1 − α` sobre trajetórias da mesma distribuição.
+5. **Decisão:** raio `ρₖ = max_{c∈Cₖ} ‖c − ĉₖ‖`. **Compromete-se** com `ĉₖ = argmax bₖ` se `ρₖ ≤ r`. Caso contrário, **abstém-se** e devolve o conjunto `Cₖ`.
+
+Quando a crença é unimodal e gaussiana, o CSBL se reduz ao filtro de Kalman.
+
+### 3.5 Cenário do Experimento 2 (sintético)
+
+- **Mapa e trajetórias:** mapa de 1 km × 1 km em grade de 10 m. Trajetórias de 60 s a 10 m/s, com início sorteado em uma das duas regiões gêmeas.
+- **Regiões gêmeas:** duas regiões de raio 150 m com aparência idêntica, centradas em (250, 300) e (750, 700).
+- **Verossimilhança:** gaussiana com σ = 25 m. Nas regiões gêmeas, há um segundo pico com intensidade `TWIN` na região equivalente. 15% de falsos matches.
+- **Odometria e crença inicial:** odometria com ruído de 3 m por passo. Crença inicial **uniforme** (relocalização global).
+- **Calibração e teste:** 100 trajetórias de calibração e 200 de teste, com α = 0,10 e r = 30 m.
+
+### 3.6 Métricas
+
+`RMSE = √(Σ eₖ²/N)` · **falso compromisso** `FC = Σ 1[compromissoₖ ∧ eₖ > r]/N` ·
+**cobertura** `Σ 1[pₖ ∈ Cₖ]/N` · **disponibilidade** `Σ 1[compromissoₖ]/N` ·
+**tempo de desambiguação** = primeiro instante com compromisso correto.
+
+---
+
+## 4. Resultados do artigo (pasta `artigo/`)
+
+**Tabela 1 — erro de posição na janela sem GNSS (20–45 s), média de 200 execuções**
+
+| Configuração | RMSE (m) | Erro máx. (m) |
+|---|---|---|
+| IMU + GNSS contínuo (referência) | 0,50 | 0,97 |
+| Só IMU, KF 4 estados (sem viés) | 10,51 | 20,35 |
+| Só IMU, KF 6 estados (com viés) | 3,81 | 7,30 |
+| IMU + visual, sem gating | 4,01 | 8,22 |
+| IMU + visual, com gating χ² | **1,54** | **2,76** |
+
+**Tabela 2 — cenário de ambiguidade (`TWIN = 1,0`), 200 trajetórias de teste**
+
+| Método | Falso compromisso | Disponibilidade | Cobertura de Cₖ | Erro mediano |
+|---|---|---|---|---|
+| Cross-view Top-1 | 34,1% | 100% | – | 20,3 m |
+| Filtro MAP (sem conjunto) | 13,9% | 100% | – | 9,0 m |
+| CSBL sem movimento (ablação) | 0,0% | 0,0% | 98,9% | – |
+| **CSBL** | **0,4%** | **74,5%** | **93,8%** (alvo 90%) | **7,9 m** |
+
+Com `TWIN = 0,95`, o filtro MAP cai para 1,5% e o CSBL fica em 0,4%. O tempo mediano de desambiguação é 15 s.
+
+**Limitações:** a verossimilhança do Exp. 2 é sintética, as regiões gêmeas são idealizadas, e altitude e orientação são assumidas conhecidas.
+
+---
+
+## 5. Parâmetros dos experimentos do artigo
+
+| Símbolo | Valor | Onde |
+|---|---|---|
+| Δt | 0,1 s | `artigo/exp1_kalman.py` |
+| janela sem GNSS | 20 s – 45 s | `artigo/exp1_kalman.py` (`out`) |
+| bₐ, σₐ | [0,03; −0,02], 0,05 | `artigo/exp1_kalman.py` |
+| σ_GNSS, σ_visual | 2 m, 3 m | `artigo/exp1_kalman.py` (`sg`, `sv`) |
+| limiar de gating | 9,21 (χ²₂, 99%) | `artigo/exp1_kalman.py` |
+| célula da grade δ | 10 m | `artigo/csbl.py` (`cell`) |
+| ε, σ_obs, falsos matches | 0,02, 25 m, 15% | `artigo/csbl.py` |
+| α, r | 0,10, 30 m | `artigo/csbl.py` (`ALPHA`, `R_COMMIT`) |
+
+---
+
+## 6. Demo de relocalização global (ROS 2)
+
+A crença começa **uniforme sobre o mapa inteiro** e a posição verdadeira é desconhecida.
+
+1. **A cada imagem (1 Hz):**
+   - a crença é deslocada pela VIO;
+   - a imagem é retificada pelo rumo da bússola e casada por NCC (FFT) com o mapa de referência;
+   - a crença é atualizada por `ℓ = ε + exp((s − s_max)/τ)`;
+   - o sistema monta o conjunto `C_k = HPD(q̂_k)` e decide.
+2. **Compromisso:** exige o raio ≤ 60 m em 3 imagens seguidas. Depois do compromisso, um KF6 (o mesmo do artigo) rastreia com a IMU a 10 Hz.
+3. **Estados:** `PROCURANDO`, `AMBIGUO`, `LOCALIZADO`, `RASTREANDO`.
+
+**Resultados agregados (mapa sintético 4 km × 4 km com dois bairros idênticos; 100 voos de calibração; 50 voos de teste, 6.000 imagens):**
+
+| Método | Falso compromisso | Disponibilidade | Cobertura de Cₖ | Erro mediano |
+|---|---|---|---|---|
+| Top-1 cross-view | 24,6% | 100% | – | 11,9 m |
+| Filtro MAP pontual | 9,5% | 100% | – | 10,7 m |
+| **CSBL** | **0,4%** | **73,3%** | **95,3%** (alvo 90%) | **5,9 m** (p95: 23,8 m) |
+
+**Confronto entre execução via nós ROS 2 (`resultados_ros/`) e avaliação offline (`resultados/avaliacao_por_imagem.csv`) nas seeds 7, 20 e 43 (`duracao_s = 120 s`):**
+
+| Seed | Falso compr. CSBL (ROS 2 / Offline) | Falso compr. MAP (ROS 2 / Offline) | Disponibilidade CSBL (ROS 2 / Offline) | 1ª Localização $t_{\text{loc}}$ (ROS 2 / Offline) | Erro Mediano CSBL (ROS 2 / Offline) | Concordância de Compromisso |
+|---|---|---|---|---|---|---|
+| **Seed 7** | **0,0% / 0,0%** | 31,7% / 31,7% | 43,3% / 43,3% (52/120) | **69,0 s / 69,0 s** | 5,25 m / 5,25 m | 120/120 (100,0%) |
+| **Seed 20** | **0,0% / 0,0%** | 20,8% / 20,0% | 40,8% / 40,8% (49/120) | **44,0 s / 44,0 s** | 4,78 m / 4,78 m | 120/120 (100,0%) |
+| **Seed 43** | **0,0% / 0,0%** | 9,2% / 10,0% | 58,3% / 58,3% (70/120) | **51,0 s / 51,0 s** | 16,24 m / 15,67 m | 120/120 (100,0%) |
+
+*Nota:* A pequena variação de 0,57 m no erro mediano da `seed=43` entre o pipeline ROS 2 e o offline deve-se exclusivamente à quantização de 8 bits (`mono8`, `0..255`) na serialização de `sensor_msgs/Image`. O vídeo completo da `seed=43` encontra-se em `ros2_ws/src/csbl_ros/resultados_ros/demo_seed43.mp4`.
+
+**Parágrafo sugerido para a seção experimental do artigo:**
+> Para validar a viabilidade embarcada em arquitetura orientada a mensagens, o método CSBL foi implementado como um pacote ROS 2 (`csbl_ros`) operando sobre um mosaico aéreo de $4\text{ km} \times 4\text{ km}$ ($4\text{ m/px}$, grade de $200 \times 200$ células de $20\text{ m}$) com dois bairros residenciais idênticos e *domain gap* radiométrico entre a câmera nadir ($1\text{ Hz}$, FOV $60^\circ$) e o mapa de referência, fundido à odometria inercial/visual a $10\text{ Hz}$ via Filtro de Kalman de 6 estados. Em 50 voos de teste independentes ($6.000$ quadros, após calibração conformal em 100 voos com $\alpha = 0{,}10$ e $r = 60\text{ m}$), o casamento direto *cross-view* Top-1 e o filtro bayesiano MAP pontual apresentaram taxas de falso compromisso de $24{,}6\%$ e $9{,}5\%$, respectivamente (com erros superiores a $3{,}1\text{ km}$ ao sobrevoar regiões gêmeas), ao passo que o CSBL reduziu o falso compromisso para $0{,}4\%$, mantendo cobertura empírica de $95{,}3\%$, disponibilidade de $73{,}3\%$, erro mediano de $5{,}9\text{ m}$ (percentil 95 de $23{,}8\text{ m}$) e localização global bem-sucedida em $100\%$ dos voos (tempo mediano até o primeiro compromisso de $22\text{ s}$).
+
+## 7. Referências principais
+
+- **Estimação:** Kalman (1960); Thrun, Burgard e Fox (2005), filtro de Bayes em grade.
+- **Conformal Prediction:** Angelopoulos e Bates (2021); Gibbs e Candès (2021); Su, Zhou e Luo (2024); Silva, Bernardino e Cruz (2026).
+- **Localização de UAV:** Shpagin e Panchenko (2026), NaviLoc; Su et al. (2026), CPFL; Li et al. (2025), GeoVINS; Xu et al. (2024), UAV-VisLoc.

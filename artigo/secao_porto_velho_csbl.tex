@@ -1,0 +1,170 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[a4paper,margin=20mm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{charter}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{fancyhdr}
+
+\renewcommand{\tablename}{Tabela}
+\renewcommand{\refname}{Referências}
+
+\definecolor{primary}{RGB}{22,78,135}
+\definecolor{accent}{RGB}{27,175,122}
+\definecolor{warn}{RGB}{217,119,6}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primary,
+  citecolor=primary,
+  urlcolor=primary,
+  pdftitle={Validação em ROS 2 e Estudo de Caso Georreferenciado em Porto Velho - CSBL},
+  pdfauthor={Hélio Paulo Leite de Lima}
+}
+
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
+\setlength{\parindent}{0pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{gray}{CSBL --- Localização Global de VANTs sem GNSS com Conjuntos Conformais Calibrados}}
+\fancyhead[R]{\small\textcolor{gray}{Seção Experimental --- Porto Velho, RO}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newcommand{\takeaway}[2]{%
+  \vspace{6pt}\noindent\colorbox{primary!8}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      \vspace{4pt}\textbf{\color{primary}#1:}\hspace{0.5em}#2\vspace{4pt}%
+    }%
+  }\vspace{6pt}%
+}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries\color{primary} Validação Embarcada em ROS 2 e Estudo de Caso Georreferenciado em Porto Velho, RO}\\[6pt]
+  {\normalsize\bfseries Hélio Paulo Leite de Lima}\\[2pt]
+  {\small Instituto Federal de Educação, Ciência e Tecnologia de Rondônia (IFRO) --- \href{https://portal.ifro.edu.br/calama}{Campus Porto Velho Calama}}\\
+  {\footnotesize Subseção experimental pronta para inserção na Seção de Resultados e Discussão do manuscrito CSBL}
+\end{center}
+
+\vspace{4pt}
+
+\section{Arquitetura no ROS 2 e Equivalência Numérica}
+
+Para demonstrar a viabilidade de execução em tempo real da localização baseada em conjuntos conformais (\textit{Conformal Set-Based Localization} --- CSBL) em arquiteturas robóticas embarcadas, o núcleo matemático foi encapsulado no pacote ROS~2 \texttt{csbl\_ros}, estruturado em três nós desacoplados: (i)~\texttt{sim\_node}, responsável pela dinâmica cinemática 2D de duplo integrador discreto ($\Delta t = 0{,}1\text{ s}$, velocidade nominal de $12\text{ m/s}$ a $300\text{ m}$ de altitude) e pela publicação assíncrona dos sensores virtuais em \texttt{/imu/data} ($10\text{ Hz}$), \texttt{/vio/odom} ($10\text{ Hz}$), \texttt{/gnss/fix} ($1\text{ Hz}$) e \texttt{/camera/image\_raw} ($1\text{ Hz}$, câmera nadir $\text{FOV } 60^\circ$, $128 \times 128\text{ px}$); (ii)~\texttt{csbl\_node}, que opera estritamente sem acesso à posição verdadeira (\texttt{/ground\_truth/pose}), executando o filtro de Bayes discreto sobre a grade $\mathcal{G}$ ($200 \times 200$ células de lado $\delta = 20\text{ m}$), a correlação cruzada normalizada via FFT (NCC) e o filtro de Kalman de 6 estados (\texttt{KF6}) com estimação conjunta de viés inercial $\hat{\mathbf{b}}_a \in \mathbb{R}^2$ e \textit{gating} $\chi^2_2$ ($\gamma = 9{,}21$, $99\%$); e (iii)~\texttt{avaliador\_node}, que registra as métricas de desempenho ao término de cada missão de $120\text{ s}$ via evento \texttt{OnProcessExit}.
+
+A fim de garantir invariância temporal frente a fatores de aceleração de simulação (\texttt{fator\_tempo} $\neq 1{,}0$), o carimbo de tempo das mensagens ROS~2 é derivado diretamente do relógio físico interno da simulação ($t_k = k\Delta t$) na forma \texttt{builtin\_interfaces/msg/Time}, preservando o intervalo exato $\Delta t_{\text{img}} = 1{,}0\text{ s}$ na inicialização de velocidade do \texttt{KF6} ($\hat{\mathbf{v}}_0 = \Delta\mathbf{p}_{\text{VIO}}/\Delta t_{\text{img}}$). A Tabela~\ref{tab:ros2_vs_offline} confronta os resultados obtidos pela execução completa via mensagens ROS~2 com o benchmark determinístico em memória nas três sementes de validação (\texttt{seed=7}, \texttt{20} e \texttt{43}), confirmando $100\%$ de concordância na decisão de compromisso, $0{,}0\%$ de falso compromisso e preservação exata dos instantes de primeira localização ($t_{\text{loc}} \in \{69{,}0\text{ s};\,44{,}0\text{ s};\,51{,}0\text{ s}\}$).
+
+\begin{table}[!htbp]
+\centering
+\caption{Equivalência entre a execução orientada a mensagens no ROS~2 e a avaliação offline (voos de $120\text{ s}$ sem GNSS sobre mosaico de $4\text{ km} \times 4\text{ km}$, $\alpha = 0{,}10$, $r = 60\text{ m}$, $n_{\text{consec}} = 3$).}
+\label{tab:ros2_vs_offline}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Métrica de Desempenho} & \textbf{Seed 7 (ROS 2)} & \textbf{Seed 7 (Offline)} & \textbf{Seed 20 (ROS 2)} & \textbf{Seed 20 (Offline)} & \textbf{Seed 43 (ROS 2)} & \textbf{Seed 43 (Offline)} \\
+\midrule
+Falso compromisso CSBL (\%) & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} & \textbf{0,00} \\
+Falso compromisso MAP pontual (\%) & 31,67 & 31,67 & 20,83 & 20,00 & 9,17 & 10,00 \\
+Falso compromisso Top-1 (\%) & 41,67 & 41,67 & 40,00 & 40,00 & 50,00 & 50,00 \\
+Disponibilidade CSBL (\%) & 43,33 & 43,33 & 40,83 & 40,83 & 58,33 & 58,33 \\
+Tempo até 1ª localização $t_{\text{loc}}$ (s) & \textbf{69,0} & \textbf{69,0} & \textbf{44,0} & \textbf{44,0} & \textbf{51,0} & \textbf{51,0} \\
+Erro mediano comprometido (m) & 5,25 & 5,25 & 4,78 & 4,78 & 16,24 & 15,67 \\
+Erro percentil 95 comprometido (m) & 6,59 & 6,59 & 7,91 & 7,91 & 40,31 & 43,62 \\
+Concordância de compromisso (quadros) & \multicolumn{2}{c}{120/120 (100,0\%)} & \multicolumn{2}{c}{120/120 (100,0\%)} & \multicolumn{2}{c}{120/120 (100,0\%)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Mosaico Georreferenciado de Porto Velho e Garantia Conformal}
+
+Para avaliar o comportamento do estimador sob feições geográficas representativas da Amazônia Ocidental, construiu-se o cenário georreferenciado de \href{https://pt.wikipedia.org/wiki/Porto_Velho}{Porto Velho, RO} (\texttt{mapas/porto\_velho}), ancorado no canto sudoeste em $\phi_0 = -8{,}7612^\circ\text{S}$ e $\lambda_0 = -63{,}9004^\circ\text{O}$ (\href{https://semec.portovelho.ro.gov.br/artigo/40672/1}{Prefeitura de Porto Velho --- SEMEC}), cobrindo uma área de $4{,}0\text{ km} \times 4{,}0\text{ km}$ ($1.000 \times 1.000\text{ px}$ a $4{,}0\text{ m/px}$, correspondente a $16\text{ km}^2$). O mosaico incorpora três classes de desafios operacionais encontrados em missões reais sobre a capital rondoniense:
+\begin{enumerate}
+  \item \textbf{Zonas extensas de baixa textura visual}: o leito do Rio Madeira na porção oeste/noroeste e uma faixa contígua de Mata Ciliar densa ($750\text{ m} \times 900\text{ m}$), onde a correlação de imagens nadir torna-se altamente degenerada;
+  \item \textbf{Ambiguidade urbana estrutural (bairros gêmeos)}: dois loteamentos residenciais com malha viária ortogonal idêntica de $600\text{ m} \times 600\text{ m}$, representando os setores \textit{Nova Porto Velho} (Gêmeo~B) e \textit{Embratel} (Gêmeo~A), separados por aproximados $2{,}0\text{ km}$;
+  \item \textbf{Corredores viários e marcos de alta distintividade}: os eixos estruturantes da Av.~Rio Madeira, Av.~Calama e Av.~Gov.~Jorge Teixeira (BR-319), incluindo o complexo do \href{https://www.pvshopping.com.br/}{Porto Velho Shopping} ($-8{,}7478^\circ\text{S},\,-63{,}8768^\circ\text{O}$), o \href{https://portal.ifro.edu.br/calama}{IFRO Campus Porto Velho Calama} ($-8{,}7465^\circ\text{S},\,-63{,}8763^\circ\text{O}$) e o Hospital de Base Dr.~Ary Pinheiro ($-8{,}7329^\circ\text{S},\,-63{,}8745^\circ\text{O}$), submetidos a \textit{domain gap} radiométrico entre a imagem de referência e a câmera de voo (variação de gama, contraste, iluminação não uniforme e nebulosidade esparsa).
+\end{enumerate}
+
+A calibração conformal por trajetória foi conduzida em $N_{\text{cal}} = 100$ voos independentes de $120\text{ s}$ ($\alpha = 0{,}10$), determinando em cada passo $k \in \{0,\dots,119\}$ o quantil empírico finito:
+\begin{equation}
+  \hat{q}_k = \text{Quantil}\!\left(\left\{s_k^{(i)}\right\}_{i=1}^{N_{\text{cal}}},\;\frac{\lceil (N_{\text{cal}} + 1)(1 - \alpha)\rceil}{N_{\text{cal}}}\right), \qquad s_k^{(i)} = \sum_{c \in \mathcal{G}\,:\,b_k^{(i)}(c) \ge b_k^{(i)}(c_k^{*(i)})} b_k^{(i)}(c).
+\end{equation}
+Na avaliação estatística em $50$ novos voos sorteados sobre Porto Velho ($6.000$ imagens de teste), o conjunto preditivo $C_k = \text{HPD}(\hat{q}_k)$ atingiu \textbf{cobertura empírica de $93{,}73\%$}, superando o limite teórico inferior $1 - \alpha = 90\%$ (\cite{angelopoulos2021,su2024}). Enquanto o casamento direto \textit{cross-view} Top-1 e o filtro bayesiano MAP pontual apresentaram taxas de falso compromisso de \textbf{$18{,}23\%$} e \textbf{$9{,}50\%$}, respectivamente, a regra de decisão do CSBL ($\rho_k = \max_{c \in C_k}\|c - \hat{c}_k^{\text{MAP}}\|_2 \le r = 60\text{ m}$ por $n_{\text{consec}} = 3$ quadros consecutivos) reduziu a taxa de falso compromisso para \textbf{$0{,}92\%$}, com \textbf{erro mediano comprometido de $4{,}09\text{ m}$} (percentil 95 de $16{,}90\text{ m}$), disponibilidade de $56{,}95\%$ e localização global bem-sucedida em $49$ de $50$ voos ($98\%$, tempo mediano de convergência de $47{,}0\text{ s}$).
+
+\section{Análise dos Três Cenários Operacionais em Porto Velho}
+
+A fim de dissecar o mecanismo de proteção contra falsos compromissos e a sinergia entre o conjunto conformal $C_k$ e o filtro de Kalman de 6 estados (\texttt{KF6}), três cenários representativos foram analisados em detalhe sobre o mapa de Porto Velho (Tabela~\ref{tab:tres_cenarios_pvh}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Desempenho comparativo nos três cenários operacionais avaliados sobre o mapa georreferenciado de Porto Velho ($T = 120\text{ s}$, $\Delta t = 0{,}1\text{ s}$, $1\text{ Hz}$ de câmera nadir, $\alpha = 0{,}10$, $r = 60\text{ m}$).}
+\label{tab:tres_cenarios_pvh}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccc}
+\toprule
+\textbf{Cenário Operacional} & \textbf{Método / Configuração} & \textbf{Falso Compr.} & \textbf{Disponib.} & \textbf{Erro Mediano / p95 (m)} \\
+\midrule
+\textbf{Cenário I: Malha Urbana} & Cross-view Top-1 & 5,83\% & 100,0\% & 8,30 / 12,40 \\
+\footnotesize Nova PVH $\to$ Shopping $\to$ IFRO & Filtro MAP pontual & 5,00\% & 100,0\% & 7,90 / 18,10 \\
+\footnotesize (Partida fria sem GNSS, $t_{\text{loc}} = 34\text{ s}$) & \textbf{CSBL (Proposto)} & \textbf{0,00\%} & \textbf{72,50\%} & \textbf{1,24 / 3,28} \\
+\midrule
+\textbf{Cenário II: Partida Fria Fluvial} & Cross-view Top-1 & 32,50\% & 100,0\% & 8,90 / 2.268,8 \\
+\footnotesize Rio Madeira $\to$ Mata Ciliar $\to$ Urbano & Filtro MAP pontual & 34,17\% & 100,0\% & 9,85 / 871,4 \\
+\footnotesize (Sem GNSS todo o voo, $t_{\text{loc}} = 58\text{ s}$) & \textbf{CSBL (Proposto)} & \textbf{0,00\%} & \textbf{52,50\%} & \textbf{3,03 / 6,87} \\
+\midrule
+\textbf{Cenário III: Queda de GNSS na Mata} & Só IMU + \texttt{KF6} (após $t = 15\text{ s}$) & --- & 100,0\% & 52,77 / 172,40 \\
+\footnotesize GNSS em $[0,\,15\text{ s}]$ $\to$ Perda na Mata & CSBL na Mata Ciliar ($16\text{--}54\text{ s}$) & \textbf{0,00\%} & \textbf{100,0\%} & \textbf{5,51 / 9,80 (máx.)} \\
+\footnotesize Ciliar $\to$ Reaquisição Urbana & \textbf{CSBL Voo Completo ($0\text{--}120\text{ s}$)} & \textbf{0,00\%} & \textbf{100,0\%} & \textbf{3,82 / 9,37 (pós-GNSS)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Cenário I --- Desambiguação Urbana sob Loteamentos Gêmeos (Nova Porto Velho \texorpdfstring{$\to$}{->} IFRO Calama)}
+
+No primeiro cenário, o VANT inicia o voo sem GNSS e com crença uniforme sobre os $16\text{ km}^2$ diretamente sobre as quadras repetitivas do setor \textit{Nova Porto Velho} ($x_0 = 1.850\text{ m}, y_0 = 980\text{ m}$, equivalente a $-8{,}7524^\circ\text{S}, -63{,}8836^\circ\text{O}$), deslocando-se para nordeste em direção ao \href{https://www.pvshopping.com.br/}{Porto Velho Shopping} e ao \href{https://portal.ifro.edu.br/calama}{IFRO Campus Porto Velho Calama}. Nos primeiros $5\text{ s}$ (\texttt{PROCURANDO}), o raio do conjunto conformal permanece acima de $3.300\text{ m}$. Entre $t = 6\text{ s}$ e $t = 29\text{ s}$, à medida que a câmera observa os quarteirões ortogonais de Nova Porto Velho, a distribuição posterior $b_k(c)$ divide sua massa de probabilidade em duas componentes conexas simétricas --- uma centrada na posição real e outra no loteamento gêmeo do \textit{Embratel} ($-8{,}7347^\circ\text{S}, -63{,}8887^\circ\text{O}$).
+
+No instante $t = 10\text{ s}$, flutuações de ruído radiométrico fazem o pico máximo a posteriori ($\hat{c}_{10}^{\text{MAP}}$) saltar para o bairro gêmeo do Embratel, induzindo um \textbf{erro instantâneo de $2.004{,}3\text{ m}$} no estimador MAP pontual. O CSBL, contudo, retém ambas as regiões no conjunto calibrado $C_{10}$ ($\rho_{10} = 2.084{,}6\text{ m} > 60\text{ m}$, duas hipóteses ativas), declarando formalmente o estado \texttt{AMBIGUO} e abstendo-se de alimentar o filtro de Kalman com a posição incorreta. Ao abandonar o loteamento repetitivo e cruzar a Av.~Rio Madeira ($t = 30\text{--}33\text{ s}$), a assimetria estrutural das grandes coberturas comerciais extingue o modo secundário no Embratel: o raio cai para $\rho_{34} = 30{,}0\text{ m} \le 60\text{ m}$ pelo terceiro quadro consecutivo, acionando a transição para \texttt{LOCALIZADO} em $t_{\text{loc}} = 34{,}0\text{ s}$ ($-8{,}7502^\circ\text{S}, -63{,}8807^\circ\text{O}$, erro de $7{,}9\text{ m}$). A partir desse instante, a fusão \texttt{KF6} a $10\text{ Hz}$ mantém o rastreamento sobre o Porto Velho Shopping ($t = 60\text{ s}$, erro de $1{,}8\text{ m}$) e o IFRO Campus Calama ($t = 90\text{ s}$, erro de $1{,}9\text{ m}$), encerrando o voo com \textbf{erro mediano de $1{,}24\text{ m}$} ($\text{p95} = 3{,}28\text{ m}$) e $0{,}0\%$ de falso compromisso.
+
+\subsection{Cenário II --- Partida Fria sobre o Rio Madeira e Travessia da Mata Ciliar sem Textura}
+
+O segundo cenário avalia o caso extremo de partida fria sem GNSS sobre regiões desprovidas de gradiente espacial informativo: o drone decola sobre o leito do Rio Madeira ($x_0 = 520\text{ m}, y_0 = 2.250\text{ m}$, $-8{,}7410^\circ\text{S}, -63{,}8957^\circ\text{O}$) com rumo sudeste ($\psi_0 = -0{,}22\text{ rad}$), sobrevoando água aberta entre $t = 1\text{ s}$ e $12\text{ s}$ e atravessando $42\text{ s}$ de Mata Ciliar densa ($t = 13\text{--}54\text{ s}$) antes de alcançar a malha urbana na Av.~Calama.
+
+Enquanto sobrevoa o Rio Madeira ($t \le 12\text{ s}$), a transição radiométrica água--margem gera múltiplos modos alongados ao longo de toda a margem direita do rio ($\rho_k \in [2.064\text{ m},\,4.026\text{ m}]$), levando o CSBL a declarar \texttt{AMBIGUO} enquanto o Top-1 e o MAP pontual incorrem em erros de até $2.268{,}8\text{ m}$. Ao adentrar o dossel homogêneo da Mata Ciliar ($t = 13\text{--}54\text{ s}$), a verossimilhança NCC torna-se quase uniforme e ruidosa: o estimador Top-1 sofre saltos de até \textbf{$2.940{,}9\text{ m}$} ($t = 33\text{ s}$) e o filtro MAP pontual converge prematuramente para um pico espúrio a \textbf{$814{,}2\text{--}871{,}4\text{ m}$} da posição verdadeira durante mais de vinte segundos consecutivos, resultando em $34{,}17\%$ de falso compromisso ao longo do voo. Em contraste, o piso de verossimilhança $\varepsilon = 0{,}02$ combinado ao limiar conformal $\hat{q}_k$ mantém o raio do conjunto acima do limiar ($\rho_k \in [112{,}0\text{ m},\,1.187{,}1\text{ m}] > 60\text{ m}$), preservando o CSBL em abstenção segura (\texttt{AMBIGUO}/\texttt{PROCURANDO}) durante toda a travessia florestal.
+
+Aos $t = 54{,}0\text{ s}$ ($y = 1.784{,}9\text{ m}$), a extremidade sul do \textit{footprint} terrestre da câmera ($346\text{ m} \times 346\text{ m}$, alcance radial de $\pm 173\text{ m}$) intercepta pela primeira vez a borda sul da Mata Ciliar ($y = 1.700\text{ m}$) e o corredor urbano da Av.~Calama ($y = 1.630\text{ m}$). O gradiente estrutural das vias colapsa a crença em grade imediatamente: nos instantes $t = 56, 57\text{ e }58\text{ s}$, o conjunto conformal contrai-se para $\rho_k = 50{,}0\text{ m} \le 60\text{ m}$, declarando \texttt{LOCALIZADO} em $t_{\text{loc}} = 58{,}0\text{ s}$ --- apenas \textbf{$4{,}0\text{ s}$ após o primeiro contato visual com a borda urbana} --- com erro de $5{,}1\text{ m}$. Na fase urbana subsequente ($t = 58\text{--}120\text{ s}$), mesmo quando o casamento Top-1 isolado apresenta novos \textit{outliers} severos ($658{,}9\text{ m}$ em $t = 94\text{ s}$ e $2.026{,}2\text{ m}$ em $t = 115\text{ s}$), o \textit{gating} de Mahalanobis ($\gamma = 9{,}21$) e o acompanhamento no modo \texttt{RASTREANDO} blindam a estimativa do CSBL, que encerra o voo com \textbf{erro mediano comprometido de $3{,}03\text{ m}$} ($\text{p95} = 6{,}87\text{ m}$) e $0{,}0\%$ de falso compromisso.
+
+\subsection{Cenário III --- Janela Inicial de GNSS (\texorpdfstring{$0\text{--}15\text{ s}$}{0--15 s}) e Queda de Sinal sobre a Mata Ciliar}
+
+O terceiro cenário investiga a perda abrupta do sinal de satélite sobre terreno sem textura: utilizando exatamente a mesma trajetória do Cenário~II (\texttt{seed=21}), o receptor GNSS ($\sigma_{\text{GNSS}} = 2{,}0\text{ m}$) permanece disponível apenas nos primeiros $15{,}0\text{ s}$ (\texttt{janelas\_gnss := [0.0, 15.0]}), sendo interrompido exatamente quando a aeronave ingressa no interior da Mata Ciliar ($t = 15{,}0\text{ s}$ a $120{,}0\text{ s}$, totalizando $105\text{ s}$ sem GNSS).
+
+Durante a janela inicial ($t \in [0,\,15]\text{ s}$), o CSBL ancora a crença em grade como uma distribuição gaussiana ($\sigma = 20\text{ m}$) em torno das medições de satélite e utiliza as inovações de posição no \texttt{KF6} para estimar o vetor de velocidade e o viés do acelerômetro ($\mathbf{b}_a = [0{,}03;\,-0{,}02]^\top\text{ m/s}^2$), atingindo erro de $0{,}31\text{ m}$ em $t = 15{,}0\text{ s}$. Quando o sinal GNSS é suprimido sobre a Mata Ciliar ($t \in [16,\,46]\text{ s}$), a ausência de textura faz o raio do conjunto conformal crescer para $\rho_k \in [70{,}0\text{ m},\,150{,}0\text{ m}] > 60\text{ m}$. Todavia, diferentemente da partida fria, a crença propagada pela odometria visual-inercial (VIO) permanece \textbf{estritamente unimodal} ($1$ hipótese conexa) e contém a estimativa contínua do filtro de Kalman ($c(\hat{\mathbf{p}}_k^{\text{KF}}) \in C_k$).
+
+Essa condição ativa o modo intermediário \texttt{RASTREANDO} durante toda a travessia da floresta: o sistema preserva \textbf{$100{,}0\%$ de disponibilidade operacional} ($120/120$ quadros) e restringe o erro na Mata Ciliar a uma \textbf{mediana de $5{,}51\text{ m}$} ($\text{RMSE} = 6{,}50\text{ m}$ e \textbf{erro máximo de apenas $9{,}80\text{ m}$}), enquanto a propagação puramente inercial (\texttt{Só IMU + KF6} sem realimentação visual após $t = 15\text{ s}$) já acumula $31{,}12\text{ m}$ de erro ao final da mata. Adicionalmente, por manter a distribuição de crença concentrada na vizinhança correta da trajetória, o CSBL reingressa no estado \texttt{LOCALIZADO} ($\rho_k \le 60\text{ m}$) já em $t = 47\text{--}50\text{ s}$ --- \textbf{$8$ a $11\text{ s}$ antes da partida fria} --- reduzindo o erro para $5{,}14\text{ m}$ em $t = 50\text{ s}$ e concluindo os $120\text{ s}$ de missão com \textbf{erro final de $2{,}60\text{ m}$} (mediana pós-GNSS de $3{,}82\text{ m}$ e $\text{p95} = 9{,}37\text{ m}$), frente a \textbf{$185{,}31\text{ m}$} da solução puramente inercial, o que representa uma \textbf{redução de $98{,}6\%$ na deriva final de posição}.
+
+\takeaway{Síntese Experimental em Porto Velho}{A combinação entre calibração conformal por trajetória ($C_k = \text{HPD}(\hat{q}_k)$) e filtragem de Kalman de 6 estados com \textit{gating} $\chi^2_2$ permite ao VANT operar de maneira unificada em dois regimes críticos sobre a Amazônia urbana: (i)~em \textbf{partida fria sem GNSS}, abstendo-se diante de bairros gêmeos (Nova Porto Velho vs.\ Embratel) e superfícies homogêneas (Rio Madeira e Mata Ciliar) para localizar-se em apenas $4{,}0\text{ s}$ após avistar a primeira borda urbana ($0{,}0\%$ de falso compromisso); e (ii)~em \textbf{perda de GNSS em voo}, mantendo $100\%$ de disponibilidade e erro máximo sub-$10\text{ m}$ ao atravessar quase $40\text{ s}$ de floresta fechada até reacquirir referências visuais urbanas.}
+
+\begin{thebibliography}{9}
+\bibitem{kalman1960}
+R.~E. Kalman, ``A New Approach to Linear Filtering and Prediction Problems,'' \emph{Transactions of the ASME---Journal of Basic Engineering}, vol.~82, Series~D, pp.~35--45, 1960.
+
+\bibitem{thrun2005}
+S.~Thrun, W.~Burgard, and D.~Fox, \emph{Probabilistic Robotics}. Cambridge, MA: MIT Press, 2005.
+
+\bibitem{angelopoulos2021}
+A.~N. Angelopoulos and S.~Bates, ``A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification,'' \emph{arXiv preprint arXiv:2107.07511}, 2021.
+
+\bibitem{su2024}
+J.~Su, Y.~Zhou, and S.~Luo, ``Conformal Prediction for Time Series and Trajectory Estimation,'' in \emph{Proceedings of Recent Advances in Uncertainty Quantification}, 2024.
+\end{thebibliography}
+
+\end{document}

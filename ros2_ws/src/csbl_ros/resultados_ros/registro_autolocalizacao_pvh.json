@@ -1,0 +1,100 @@
+{
+  "resumo_global": {
+    "imagens": 120,
+    "falso_compromisso": 0.0,
+    "falso_compromisso_map_pontual": 0.03333333333333333,
+    "disponibilidade": 0.725,
+    "erro_mediano_comprometido": 2.6912839814040326,
+    "erro_rmse_comprometido": 3.302746171468162,
+    "erro_p95_comprometido": 4.371384266115751,
+    "erro_final_m": 4.763732779786156,
+    "t_primeira_localizacao": 34.0
+  },
+  "marco_autolocalizacao": {
+    "evento": "PRIMEIRA_AUTOLOCALIZACAO_CORRETA",
+    "t_loc_s": 34.0,
+    "k_img": 34,
+    "posicao_real_xy_m": [
+      2160.79,
+      1239.98
+    ],
+    "posicao_estimada_xy_m": [
+      2170.0,
+      1230.0
+    ],
+    "coordenadas_geograficas_estimadas": {
+      "lat": -8.750151,
+      "lon": -63.880676
+    },
+    "erro_posicao_m": 13.58,
+    "raio_conjunto_conformal_m": 38.3,
+    "area_conjunto_conformal_m2": 1600.0,
+    "quantil_conformal_qhat": 0.9,
+    "score_ncc_max": 0.8921,
+    "sequencia_confirmacao_consecutiva": [
+      {
+        "passo": 1,
+        "t_s": 32.0,
+        "estado": "PROCURANDO",
+        "raio_m": 38.3,
+        "erro_m": 10.56
+      },
+      {
+        "passo": 2,
+        "t_s": 33.0,
+        "estado": "PROCURANDO",
+        "raio_m": 30.0,
+        "erro_m": 4.55
+      },
+      {
+        "passo": 3,
+        "t_s": 34.0,
+        "estado": "LOCALIZADO",
+        "raio_m": 38.3,
+        "erro_m": 13.58
+      }
+    ]
+  },
+  "historico_transicoes": [
+    {
+      "t_s": 1.0,
+      "k_img": 1,
+      "de": "INICIO",
+      "para": "PROCURANDO",
+      "raio_m": 3285.7,
+      "n_hipoteses": 1,
+      "erro_csbl_m": 9.98,
+      "erro_map_m": 9.98
+    },
+    {
+      "t_s": 6.0,
+      "k_img": 6,
+      "de": "PROCURANDO",
+      "para": "AMBIGUO",
+      "raio_m": 2059.2,
+      "n_hipoteses": 2,
+      "erro_csbl_m": 6.57,
+      "erro_map_m": 6.57
+    },
+    {
+      "t_s": 30.0,
+      "k_img": 30,
+      "de": "AMBIGUO",
+      "para": "PROCURANDO",
+      "raio_m": 2014.9,
+      "n_hipoteses": 1,
+      "erro_csbl_m": 11.09,
+      "erro_map_m": 11.09
+    },
+    {
+      "t_s": 34.0,
+      "k_img": 34,
+      "de": "PROCURANDO",
+      "para": "LOCALIZADO",
+      "raio_m": 38.3,
+      "n_hipoteses": 1,
+      "erro_csbl_m": 13.58,
+      "erro_map_m": 13.58
+    }
+  ]
+}

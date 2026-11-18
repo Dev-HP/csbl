@@ -1,0 +1,118 @@
+# csbl_ros — relocalização global de UAV sem GNSS (ROS 2)
+
+O drone começa **sem saber onde está** sobre um mapa de satélite. A cada segundo, ele compara a
+imagem da câmera nadir com o mapa e combina isso com o próprio movimento (VIO/IMU). Enquanto
+existirem vários lugares plausíveis, ele declara **AMBÍGUO** e mostra as hipóteses. Quando o conjunto
+calibrado (Conformal Prediction) fica pequeno, declara **LOCALIZADO: lat, lon** e passa a rastrear
+com um filtro de Kalman.
+
+## Nós
+
+| Nó | Função |
+|---|---|
+| `sim_node` | Voo do drone sobre o mapa + sensores (IMU, bússola, VIO com deriva, GNSS com janelas, câmera nadir) com carimbo `builtin_interfaces/msg/Time` a partir de `self.sim.t` |
+| `csbl_node` | Estimador: crença em grade → NCC cross-view → conjunto conformal → decisão → KF6 |
+| `avaliador_node` | Compara com a verdade, publica o erro e grava CSV + resumo JSON automaticamente ao término do voo |
+
+## Tópicos
+
+| Tópico | Tipo | Taxa | Quem publica |
+|---|---|---|---|
+| `/imu/data` | `sensor_msgs/Imu` | 10 Hz | sim (aceleração em ENU + rumo em `orientation`) |
+| `/vio/odom` | `nav_msgs/Odometry` | 10 Hz | sim (frame `odom`, com deriva) |
+| `/gnss/fix` | `sensor_msgs/NavSatFix` | 1 Hz | sim (`STATUS_NO_FIX` fora das janelas) |
+| `/camera/image_raw` | `sensor_msgs/Image` (`mono8`) | 1 Hz | sim |
+| `/ground_truth/pose`, `/ground_truth/path` | `PoseStamped`, `Path` | 10 Hz / 1 Hz | sim (**só o avaliador lê**) |
+| `/mapa/satelite` | `nav_msgs/OccupancyGrid` (transient local) | Transient | sim |
+| `/csbl/pose` | `PoseWithCovarianceStamped` | 10 Hz | csbl |
+| `/csbl/fix` | `NavSatFix` | 10 Hz | csbl (lat/lon estimados) |
+| `/csbl/estado` | `std_msgs/String` (JSON) | 1 Hz | csbl |
+| `/csbl/crenca` | `OccupancyGrid` | 1 Hz | csbl (crença em escala log) |
+| `/csbl/hipoteses` | `MarkerArray` | 1 Hz | csbl (esferas por hipótese + texto de estado) |
+| `/csbl/caminho` | `Path` | 1 Hz | csbl (publicado quando comprometido) |
+| `/csbl/erro` | `std_msgs/Float64` | 1 Hz | avaliador |
+
+Estados: `PROCURANDO` → `AMBIGUO` → `LOCALIZADO` ⇄ `RASTREANDO` (e `GNSS` quando houver fix).
+
+## Instalar e rodar
+
+Testado para ROS 2 **Jazzy** (Ubuntu 24.04) e **Humble** (Ubuntu 22.04).
+
+```bash
+sudo apt install python3-opencv python3-scipy python3-numpy python3-matplotlib python3-pytest
+cd ros2_ws
+rosdep install --from-paths src -y --ignore-src     # opcional
+colcon build --symlink-install
+source install/setup.bash
+ros2 launch csbl_ros demo.launch.py                    # seed 43, duracao_s:=120.0 (encerra e salva JSON automaticamente)
+ros2 launch csbl_ros demo.launch.py seed:=7 fator_tempo:=3.0 duracao_s:=120.0
+```
+
+O OpenCV e o SciPy precisam estar no **Python do sistema** (apt), não num venv, porque os nós
+rodam com o Python do ROS.
+
+Gravar a execução: `ros2 bag record /csbl/estado /csbl/pose /ground_truth/pose /camera/image_raw /csbl/erro`
+
+## Ferramentas offline (sem ROS)
+
+```bash
+cd ros2_ws/src/csbl_ros
+python3 tools/gerar_mapa.py                  # mapa sintético 4 km x 4 km (já incluído)
+python3 tools/calibrar.py --n 100            # q̂ conformal -> config/qhat_sintetico.json (já incluído)
+python3 tools/avaliar.py --n 50              # métricas em voos novos -> resultados/avaliacao.json
+python3 tools/visualizar_voo.py --seed 43    # figura de um voo -> resultados/voo_seed43.png
+python3 tools/visualizar_voo.py --seed 43 --quadros   # quadros para vídeo (resultados_ros/demo_seed43.mp4)
+python3 -m pytest test/ -q
+```
+
+Mapa real (duas datas da mesma área, licença aberta):
+`pip install rasterio && python3 tools/preparar_mapa_geotiff.py --ref ref.tif --cam cam.tif --res 4 --saida mapas/porto_velho`,
+depois `calibrar.py --mapa mapas/porto_velho --saida config/qhat_porto_velho.json` e
+`ros2 launch csbl_ros demo.launch.py mapa_dir:=... qhat_arquivo:=...`.
+
+## Resultados (mapa sintético, 50 voos de teste, 6.000 imagens)
+
+Todos partindo sem saber a posição. α = 0,10, r = 60 m.
+
+| Método | Falso compromisso | Erro mediano |
+|---|---|---|
+| Top-1 cross-view (só a imagem atual) | 24,6% | 11,9 m |
+| Filtro MAP pontual (sempre se compromete) | 9,5% | 10,7 m |
+| **CSBL** | **0,4%** | **5,9 m** (p95: 23,8 m) |
+
+**CSBL (agregado em 50 voos):**
+- **Cobertura do conjunto:** 95,3% (alvo de 90%).
+- **Disponibilidade:** 73,3%.
+- **Voos localizados:** 50/50, com tempo mediano até localizar de 22 s.
+
+## Confronto ROS 2 (`resultados_ros/`) vs. Offline (`resultados/avaliacao_por_imagem.csv`)
+
+Os arquivos `voo_seed*.csv`, `resumo_seed*.json`, `comparacao_ros_vs_offline.json` e `demo_seed43.mp4` estão salvos em `resultados_ros/`:
+
+| Métrica | Seed 7 (ROS 2 / Offline) | Seed 20 (ROS 2 / Offline) | Seed 43 (ROS 2 / Offline) |
+|---|---|---|---|
+| **Imagens avaliadas** | 120 / 120 | 120 / 120 | 120 / 120 |
+| **Falso compromisso CSBL** | **0,0% / 0,0%** | **0,0% / 0,0%** | **0,0% / 0,0%** |
+| **Falso compromisso MAP pontual** | 31,67% / 31,67% | 20,83% / 20,00% | 9,17% / 10,00% |
+| **Disponibilidade CSBL** | 43,33% / 43,33% | 40,83% / 40,83% | 58,33% / 58,33% |
+| **Tempo até 1ª localização ($t_{\text{loc}}$)** | **69,0 s / 69,0 s** | **44,0 s / 44,0 s** | **51,0 s / 51,0 s** |
+| **Erro mediano comprometido** | 5,25 m / 5,25 m | 4,78 m / 4,78 m | 16,24 m / 15,67 m |
+| **Erro percentil 95 comprometido** | 6,59 m / 6,59 m | 7,91 m / 7,91 m | 40,31 m / 43,62 m |
+| **Erro final ($t = 120\text{ s}$)** | 5,83 m / 5,83 m | 3,14 m / 3,14 m | 6,37 m / 6,64 m |
+| **Concordância de estado exato** | 120/120 (100,0%) | 120/120 (100,0%) | 118/120 (98,3%) |
+| **Concordância de compromisso** | 120/120 (100,0%) | 120/120 (100,0%) | 120/120 (100,0%) |
+
+## Modelo e hipóteses
+
+| Componente | Configuração |
+|---|---|
+| Drone | Duplo integrador discreto (Δt = 0,1 s), 12 m/s, 300 m de altitude |
+| Câmera | FOV 60° (≈346 m de chão), 128×128 px, 1 Hz |
+| IMU | Viés [0,03; −0,02] m/s² e ruído 0,05 m/s² |
+| Bússola | σ = 2° |
+| VIO | Erro de escala σ = 2% por voo e ruído de 2% por passo |
+| Mapa sintético | 4 m/px |
+
+O mapa sintético tem dois **bairros idênticos** (ambiguidade proposital), uma plantação periódica, mata e lagoa sem textura, rio e estradas. A textura vista pela câmera é uma "outra data" da referência: gama, contraste, iluminação, nuvens finas, desfoque e ruído.
+
+Altitude e rumo são assumidos conhecidos (barômetro e bússola), e a aceleração já vem no frame ENU.

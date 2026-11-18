@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.tif binary
+*.zip binary
+# resultados gravados como foram gerados (sem normalizar fim de linha)
+*.csv -text
