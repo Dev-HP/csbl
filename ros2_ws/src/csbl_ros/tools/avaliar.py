@@ -37,7 +37,8 @@ def resumo(regs, r_ok):
     e_map = np.array([np.hypot(r["map_x"] - r["x"], r["map_y"] - r["y"]) for r in regs])
     e_est = np.array([np.hypot(r["est_x"] - r["x"], r["est_y"] - r["y"]) for r in regs])
     e_top = np.array([np.hypot(r["top1_x"] - r["x"], r["top1_y"] - r["y"]) for r in regs])
-    com = np.array([r["estado"] in ("LOCALIZADO", "RASTREANDO") for r in regs])
+    # mesma regra do avaliador_node: GNSS também é compromisso (não ocorre nos voos sem GNSS)
+    com = np.array([r["estado"] in ("LOCALIZADO", "RASTREANDO", "GNSS") for r in regs])
     cov = np.array([r["cobre"] for r in regs])
     out = dict(
         imagens=len(regs),

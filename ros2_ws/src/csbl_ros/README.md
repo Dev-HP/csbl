@@ -62,12 +62,22 @@ python3 tools/calibrar.py --n 100            # q̂ conformal -> config/qhat_sint
 python3 tools/avaliar.py --n 50              # métricas em voos novos -> resultados/avaliacao.json
 python3 tools/visualizar_voo.py --seed 43    # figura de um voo -> resultados/voo_seed43.png
 python3 tools/visualizar_voo.py --seed 43 --quadros   # quadros para vídeo (resultados_ros/demo_seed43.mp4)
-python3 -m pytest test/ -q
+python3 tools/intervalos.py                  # IC 95% por voo (bootstrap) a partir do CSV já gravado
+python3 tools/cenarios_pvh.py                # cenários II e III de "Porto Velho" -> resultados_porto_velho/cenarios_pvh.json
+python3 -m pytest -q                         # 13 testes; pule a regressão lenta com  -m "not lento"
 ```
 
-Mapa real (duas datas da mesma área, licença aberta):
-`pip install rasterio && python3 tools/preparar_mapa_geotiff.py --ref ref.tif --cam cam.tif --res 4 --saida mapas/porto_velho`,
-depois `calibrar.py --mapa mapas/porto_velho --saida config/qhat_porto_velho.json` e
+Versões verificadas em `requirements.txt` (`pip install -r requirements.txt`). Com outras versões de
+NumPy/SciPy/OpenCV a seed 7 se mantém idêntica, mas algumas seeds variam levemente.
+
+O launch `operacao_real.launch.py` + `mavros_bridge_node` é um **protótipo de bancada**: altitude e FOV
+fixos, sem compensação de inclinação, sem calibração de lente e sem enviar a estimativa de volta à
+controladora. Os detalhes estão na docstring do nó.
+
+Mapa real (duas datas da mesma área, licença aberta). Use outra pasta para não sobrescrever o mapa
+sintético `mapas/porto_velho`:
+`pip install rasterio && python3 tools/preparar_mapa_geotiff.py --ref ref.tif --cam cam.tif --res 4 --saida mapas/porto_velho_real`,
+depois `calibrar.py --mapa mapas/porto_velho_real --saida config/qhat_porto_velho_real.json` e
 `ros2 launch csbl_ros demo.launch.py mapa_dir:=... qhat_arquivo:=...`.
 
 ## Resultados (mapa sintético, 50 voos de teste, 6.000 imagens)

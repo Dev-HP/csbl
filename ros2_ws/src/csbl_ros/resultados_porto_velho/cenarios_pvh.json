@@ -1,0 +1,143 @@
+{
+ "aviso": "Mapa 'porto_velho' é SINTÉTICO (procedural), com topônimos de Porto Velho; não é imagem de satélite.",
+ "r_ok_m": 60.0,
+ "I_malha_urbana": {
+  "fonte": "resultados_ros/voo_porto_velho.csv (execução ROS 2; trajetória não reproduzível offline)",
+  "imagens": 120,
+  "t_primeira_localizacao": 34.0,
+  "top1": null,
+  "map": {
+   "falso_compromisso": 0.0333,
+   "erro": {
+    "mediana": 8.32,
+    "p95": 13.62,
+    "max": 2016.42,
+    "n": 120
+   }
+  },
+  "csbl": {
+   "falso_compromisso": 0.0,
+   "disponibilidade": 0.725,
+   "erro_comprometido": {
+    "mediana": 2.69,
+    "p95": 4.37,
+    "max": 13.58,
+    "n": 87
+   },
+   "erro_final": 4.76
+  }
+ },
+ "II_rio_madeira": {
+  "config": {
+   "seed": 21,
+   "x0": 520.0,
+   "y0": 2250.0,
+   "yaw0": -0.22,
+   "janelas_gnss": []
+  },
+  "imagens": 120,
+  "t_primeira_localizacao": 58.0,
+  "top1": {
+   "falso_compromisso": 0.325,
+   "erro": {
+    "mediana": 10.13,
+    "p95": 2970.08,
+    "max": 3046.11,
+    "n": 120
+   }
+  },
+  "map": {
+   "falso_compromisso": 0.3417,
+   "erro": {
+    "mediana": 11.62,
+    "p95": 863.22,
+    "max": 2268.82,
+    "n": 120
+   }
+  },
+  "csbl": {
+   "falso_compromisso": 0.0,
+   "disponibilidade": 0.525,
+   "erro_comprometido": {
+    "mediana": 3.03,
+    "p95": 6.87,
+    "max": 7.58,
+    "n": 63
+   },
+   "erro_final": 4.09
+  }
+ },
+ "III_gnss15s": {
+  "config": {
+   "seed": 21,
+   "x0": 520.0,
+   "y0": 2250.0,
+   "yaw0": -0.22,
+   "janelas_gnss": [
+    [
+     0.0,
+     15.0
+    ]
+   ]
+  },
+  "imagens": 120,
+  "t_primeira_localizacao": 1.0,
+  "top1": {
+   "falso_compromisso": 0.325,
+   "erro": {
+    "mediana": 10.13,
+    "p95": 2970.08,
+    "max": 3046.11,
+    "n": 120
+   }
+  },
+  "map": {
+   "falso_compromisso": 0.0,
+   "erro": {
+    "mediana": 8.43,
+    "p95": 16.12,
+    "max": 24.96,
+    "n": 120
+   }
+  },
+  "csbl": {
+   "falso_compromisso": 0.0,
+   "disponibilidade": 1.0,
+   "erro_comprometido": {
+    "mediana": 3.47,
+    "p95": 9.32,
+    "max": 9.8,
+    "n": 120
+   },
+   "erro_final": 2.6,
+   "disponibilidade_pos_gnss": 1.0,
+   "erro_pos_gnss": {
+    "mediana": 3.82,
+    "p95": 9.37,
+    "max": 9.8,
+    "n": 105
+   },
+   "erro_mata_16_54s": {
+    "mediana": 5.51,
+    "p95": 9.58,
+    "max": 9.8,
+    "n": 39
+   }
+  },
+  "so_imu": {
+   "erro_pos_gnss": {
+    "mediana": 52.77,
+    "p95": 168.34,
+    "max": 185.31,
+    "n": 105
+   },
+   "erro_mata_16_54s": {
+    "mediana": 10.34,
+    "p95": 28.61,
+    "max": 31.12,
+    "n": 39
+   },
+   "erro_final": 185.31
+  }
+ }
+}

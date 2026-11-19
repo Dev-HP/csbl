@@ -1,0 +1,42 @@
+{
+ "csv": "resultados_porto_velho/avaliacao_por_imagem.csv",
+ "voos": 50,
+ "imagens": 6000,
+ "B": 5000,
+ "voos_com_falso_compromisso_csbl": 3,
+ "fc_csbl": {
+  "valor": 0.0092,
+  "ic95": [
+   0.0,
+   0.0248
+  ]
+ },
+ "fc_map": {
+  "valor": 0.095,
+  "ic95": [
+   0.0425,
+   0.1557
+  ]
+ },
+ "fc_top1": {
+  "valor": 0.1823,
+  "ic95": [
+   0.132,
+   0.2373
+  ]
+ },
+ "disponibilidade": {
+  "valor": 0.5695,
+  "ic95": [
+   0.5032,
+   0.6345
+  ]
+ },
+ "cobertura": {
+  "valor": 0.9373,
+  "ic95": [
+   0.8917,
+   0.9765
+  ]
+ }
+}

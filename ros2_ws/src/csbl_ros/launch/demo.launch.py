@@ -23,7 +23,7 @@ def generate_launch_description():
     args = [
         DeclareLaunchArgument("seed", default_value="43"),
         DeclareLaunchArgument("fator_tempo", default_value="1.0"),
-        DeclareLaunchArgument("duracao_s", default_value="300.0"),
+        DeclareLaunchArgument("duracao_s", default_value="120.0"),   # mesma duração dos resultados
         DeclareLaunchArgument("rviz", default_value="true"),
         DeclareLaunchArgument("mapa_dir", default_value=os.path.join(share, "mapas", "sintetico")),
         DeclareLaunchArgument("qhat_arquivo", default_value=os.path.join(share, "config", "qhat_sintetico.json")),

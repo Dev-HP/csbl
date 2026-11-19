@@ -18,7 +18,7 @@ Leia primeiro `README.md` (raiz) e `ros2_ws/src/csbl_ros/README.md`.
 
 ## Tarefas Concluídas e Verificadas
 1. ✅ **Ambiente e Dependências:** `package.xml` atualizado com `builtin_interfaces`.
-2. ✅ **Testes do núcleo:** `pytest test/ -q` com 9/9 testes passando.
+2. ✅ **Testes do núcleo:** `pytest -q` com 13/13 testes passando (inclui regressão da seed 7; em 18/11/2026 eram 9).
 3. ✅ **Build:** `colcon build --symlink-install` validado sem erros.
 4. ✅ **Execução (`demo.launch.py`):** `/csbl/pose` a 10,00 Hz, `/csbl/estado` a 1,00 Hz e transição `PROCURANDO` -> `AMBIGUO` -> `LOCALIZADO` em `t = 51,0 s` (seed 43).
 5. ✅ **RViz:** todos os 8 displays de `rviz/csbl.rviz` verificados (incluindo QoS `Transient Local` em `/mapa/satelite`).

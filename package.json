@@ -1,0 +1,12 @@
+{
+  "name": "csbl-gcs-web",
+  "private": true,
+  "description": "Front-end da CSBL Ground Control Station (web/). Só o CSS do Tailwind é compilado; o resto é HTML estático.",
+  "scripts": {
+    "build:css": "tailwindcss -c web/tailwind.config.js -i web/src/tailwind.css -o web/assets/tailwind.css --minify",
+    "serve": "python -m http.server 8000 -d web"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

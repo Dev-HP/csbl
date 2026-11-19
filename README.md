@@ -12,7 +12,9 @@ Projeto de pesquisa (IFRO) — Hélio Paulo Leite de Lima.
 | Parte | Situação |
 |---|---|
 | Modelagem e experimentos do artigo (KF + protótipo CSBL) | ✅ `artigo/`, resultados reproduzíveis |
-| Núcleo do CSBL com câmera real simulada (NCC cross-view sobre mapa de satélite) | ✅ `ros2_ws/src/csbl_ros/csbl_ros/core/`, 9/9 testes aprovados |
+| Núcleo do CSBL com câmera real simulada (NCC cross-view sobre mapa de satélite) | ✅ `ros2_ws/src/csbl_ros/csbl_ros/core/`, 13/13 testes aprovados (inclui regressão da seed 7) |
+| Estudo de caso "Porto Velho" (**mapa sintético** com topônimos reais) | ✅ cenários II e III reproduzíveis por `tools/cenarios_pvh.py`; cenário I só tem o registro ROS 2 |
+| Intervalos de confiança por voo (bootstrap) | ✅ `tools/intervalos.py` → `resultados*/intervalos_confianca.json` |
 | Calibração conformal e avaliação em 50 voos | ✅ `tools/calibrar.py`, `tools/avaliar.py` |
 | Pacote ROS 2 (sim + estimador + avaliador + launch + RViz) | ✅ timestamp `builtin_interfaces/msg/Time` (`self.sim.t`) e `OnProcessExit` (`duracao_s:=120.0`) |
 | **Validação ROS 2 (seeds 7, 20 e 43) e vídeo da demo** | ✅ `ros2_ws/src/csbl_ros/resultados_ros/` (`demo_seed43.mp4`, CSVs e JSONs validados) |
@@ -44,17 +46,20 @@ Projeto de pesquisa (IFRO) — Hélio Paulo Leite de Lima.
     ├── tools/                    gerar_mapa, calibrar, avaliar, visualizar_voo, preparar_mapa_geotiff
     ├── resultados/               avaliacao.json, CSV por imagem (50 voos), voo_seed43.png
     ├── resultados_ros/           demo_seed43.mp4, resumos JSON e CSVs das seeds 7, 20 e 43 via ROS 2
-    └── test/                     pytest (9 testes unitários)
+    └── test/                     pytest (13 testes; o de regressão leva alguns segundos)
 ```
 
 **Como rodar o artigo:** `cd artigo && pip install -r requirements.txt && python exp1_kalman.py && TWIN=1.0 python csbl.py && python figs.py`
+(`csbl.py` regrava `csbl_results_*.json`; compare com `git diff`). Para compilar os PDFs:
+`pdflatex -output-directory=build artigo_ieee_csbl_completo.tex` (duas vezes), idem para `secao_porto_velho_csbl.tex`.
 
 **Como rodar a demo ROS 2:** ver `ros2_ws/src/csbl_ros/README.md`.
 
 **Front-end (GCS no navegador):** `web/index.html` é uma página única, sem build, que simula o voo e o
 estimador em JavaScript (Tailwind e Chart.js via CDN; satélite Esri World Imagery opcional; câmera do
 navegador opcional, que exige HTTPS). Para ver localmente: `python -m http.server 8000 -d web` e abrir
-`http://localhost:8000`. No GitHub, o workflow `pages.yml` publica a pasta `web/` a cada push na `main`;
+`http://localhost:8000`. O CSS do Tailwind é compilado (`web/assets/tailwind.css`); depois de mudar classes no
+HTML, rode `npm install` (uma vez) e `npm run build:css`. No GitHub, o workflow `pages.yml` publica a pasta `web/` a cada push na `main`;
 ative uma vez em **Settings → Pages → Source: GitHub Actions**. O endereço fica
 `https://<usuario>.github.io/<repositorio>/`.
 
@@ -197,6 +202,17 @@ A crença começa **uniforme sobre o mapa inteiro** e a posição verdadeira é 
 | Filtro MAP pontual | 9,5% | 100% | – | 10,7 m |
 | **CSBL** | **0,4%** | **73,3%** | **95,3%** (alvo 90%) | **5,9 m** (p95: 23,8 m) |
 
+**Intervalos de confiança de 95% por voo** (bootstrap sobre os 50 voos, `tools/intervalos.py`; as imagens de um
+mesmo voo são correlacionadas, então a unidade independente é o voo): falso compromisso CSBL 0,4% [0,0; 1,1]%,
+concentrado em **2 dos 50 voos**; MAP 9,5% [5,4; 14,1]%; Top-1 24,6% [19,6; 29,9]%; disponibilidade 73,3%
+[66,7; 79,4]%; cobertura 95,3% [92,6; 97,6]%. No mapa "Porto Velho": CSBL 0,9% [0,0; 2,5]% (3 voos), MAP 9,5%
+[4,3; 15,6]%, disponibilidade 57,0% [50,3; 63,5]%, cobertura 93,7% [89,2; 97,7]%.
+
+**Limitações da simulação:** o mapa "Porto Velho" (`mapas/porto_velho`) é **sintético** (procedural, com
+topônimos de Porto Velho), não imagem de satélite; a imagem da câmera difere da referência só radiometricamente
+(sem mudanças geométricas ou sazonais); altitude e escala são exatas; o q̂ é reiniciado (`k_img = 0`) quando o GNSS
+volta, embora tenha sido calibrado partindo de crença uniforme. Os números são, portanto, um limite superior.
+
 **Confronto entre execução via nós ROS 2 (`resultados_ros/`) e avaliação offline (`resultados/avaliacao_por_imagem.csv`) nas seeds 7, 20 e 43 (`duracao_s = 120 s`):**
 
 | Seed | Falso compr. CSBL (ROS 2 / Offline) | Falso compr. MAP (ROS 2 / Offline) | Disponibilidade CSBL (ROS 2 / Offline) | 1ª Localização $t_{\text{loc}}$ (ROS 2 / Offline) | Erro Mediano CSBL (ROS 2 / Offline) | Concordância de Compromisso |
@@ -205,7 +221,7 @@ A crença começa **uniforme sobre o mapa inteiro** e a posição verdadeira é 
 | **Seed 20** | **0,0% / 0,0%** | 20,8% / 20,0% | 40,8% / 40,8% (49/120) | **44,0 s / 44,0 s** | 4,78 m / 4,78 m | 120/120 (100,0%) |
 | **Seed 43** | **0,0% / 0,0%** | 9,2% / 10,0% | 58,3% / 58,3% (70/120) | **51,0 s / 51,0 s** | 16,24 m / 15,67 m | 120/120 (100,0%) |
 
-*Nota:* A pequena variação de 0,57 m no erro mediano da `seed=43` entre o pipeline ROS 2 e o offline deve-se exclusivamente à quantização de 8 bits (`mono8`, `0..255`) na serialização de `sensor_msgs/Image`. O vídeo completo da `seed=43` encontra-se em `ros2_ws/src/csbl_ros/resultados_ros/demo_seed43.mp4`.
+*Nota:* A pequena variação de 0,57 m no erro mediano da `seed=43` entre o pipeline ROS 2 e o offline é compatível com a quantização de 8 bits (`mono8`, `0..255`) na serialização de `sensor_msgs/Image`, mas essa causa não foi isolada: a própria avaliação offline varia levemente entre versões de NumPy/SciPy/OpenCV (em 18/11/2026, com NumPy 2.3.5, SciPy 1.17.0 e OpenCV 4.13.0, a seed 43 deu 15,84 m e a seed 20, 40,0% de disponibilidade). O vídeo completo da `seed=43` encontra-se em `ros2_ws/src/csbl_ros/resultados_ros/demo_seed43.mp4`.
 
 **Parágrafo sugerido para a seção experimental do artigo:**
 > Para validar a viabilidade embarcada em arquitetura orientada a mensagens, o método CSBL foi implementado como um pacote ROS 2 (`csbl_ros`) operando sobre um mosaico aéreo de $4\text{ km} \times 4\text{ km}$ ($4\text{ m/px}$, grade de $200 \times 200$ células de $20\text{ m}$) com dois bairros residenciais idênticos e *domain gap* radiométrico entre a câmera nadir ($1\text{ Hz}$, FOV $60^\circ$) e o mapa de referência, fundido à odometria inercial/visual a $10\text{ Hz}$ via Filtro de Kalman de 6 estados. Em 50 voos de teste independentes ($6.000$ quadros, após calibração conformal em 100 voos com $\alpha = 0{,}10$ e $r = 60\text{ m}$), o casamento direto *cross-view* Top-1 e o filtro bayesiano MAP pontual apresentaram taxas de falso compromisso de $24{,}6\%$ e $9{,}5\%$, respectivamente (com erros superiores a $3{,}1\text{ km}$ ao sobrevoar regiões gêmeas), ao passo que o CSBL reduziu o falso compromisso para $0{,}4\%$, mantendo cobertura empírica de $95{,}3\%$, disponibilidade de $73{,}3\%$, erro mediano de $5{,}9\text{ m}$ (percentil 95 de $23{,}8\text{ m}$) e localização global bem-sucedida em $100\%$ dos voos (tempo mediano até o primeiro compromisso de $22\text{ s}$).

@@ -1,0 +1,8 @@
+# Núcleo e ferramentas offline (sem ROS). No ROS 2, prefira os pacotes do apt (python3-numpy etc.).
+# Versões verificadas em 18/11/2026 (Python 3.14, Windows): 9/9 testes, seed 7 idêntica à publicada.
+# As seeds 20 e 43 variam levemente entre versões; para reproduzir bit a bit, use exatamente estas.
+numpy==2.3.5
+scipy==1.17.0
+opencv-python-headless==4.13.0.92
+matplotlib>=3.7
+pytest>=8

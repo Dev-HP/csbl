@@ -1,0 +1,42 @@
+{
+ "csv": "resultados/avaliacao_por_imagem.csv",
+ "voos": 50,
+ "imagens": 6000,
+ "B": 5000,
+ "voos_com_falso_compromisso_csbl": 2,
+ "fc_csbl": {
+  "valor": 0.0038,
+  "ic95": [
+   0.0,
+   0.0113
+  ]
+ },
+ "fc_map": {
+  "valor": 0.0952,
+  "ic95": [
+   0.054,
+   0.1412
+  ]
+ },
+ "fc_top1": {
+  "valor": 0.2455,
+  "ic95": [
+   0.196,
+   0.2988
+  ]
+ },
+ "disponibilidade": {
+  "valor": 0.7332,
+  "ic95": [
+   0.667,
+   0.794
+  ]
+ },
+ "cobertura": {
+  "valor": 0.9532,
+  "ic95": [
+   0.9255,
+   0.9758
+  ]
+ }
+}

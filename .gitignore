@@ -6,6 +6,12 @@ __pycache__/
 venv/
 *.egg-info/
 
+# Node (só para compilar o CSS do front-end)
+node_modules/
+
+# LaTeX (compilação do artigo)
+artigo/build/
+
 # ROS 2 / colcon (gerados pelo build)
 ros2_ws/build/
 ros2_ws/install/

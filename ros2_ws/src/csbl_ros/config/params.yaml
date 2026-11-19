@@ -3,7 +3,7 @@ csbl_sim:
   ros__parameters:
     seed: 43                 # voo com ambiguidade antes de localizar (mude para outro voo)
     fator_tempo: 1.0         # 2.0 = 2x mais rápido
-    duracao_s: 300.0         # duração do voo em s (0.0 = sem fim)
+    duracao_s: 120.0         # duração do voo em s (0.0 = sem fim); 120 s = resultados publicados
     velocidade: 12.0         # m/s
     altitude: 300.0          # m
     fov_deg: 60.0

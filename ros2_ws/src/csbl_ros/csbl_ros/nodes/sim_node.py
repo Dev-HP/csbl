@@ -33,7 +33,7 @@ class SimNode(Node):
         dp("mapa_dir", "")
         dp("seed", 43)
         dp("fator_tempo", 1.0)            # 2.0 = duas vezes mais rápido que o tempo real
-        dp("duracao_s", 300.0)            # duração do voo em s (0.0 = sem fim)
+        dp("duracao_s", 120.0)            # duração do voo em s (0.0 = sem fim)
         dp("velocidade", 12.0)
         dp("altitude", 300.0)
         dp("fov_deg", 60.0)
