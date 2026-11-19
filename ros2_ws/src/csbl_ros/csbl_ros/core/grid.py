@@ -6,7 +6,7 @@ Mesma lógica do protótipo csbl.py, agora com a grade na orientação da imagem
 from __future__ import annotations
 
 import numpy as np
-from scipy.ndimage import gaussian_filter, label, shift as nd_shift
+from scipy.ndimage import gaussian_filter, label, shift as nd_shift, sum_labels
 
 
 class GridBelief:
@@ -78,12 +78,14 @@ class GridBelief:
         raio = float(np.max(np.hypot(idx[:, 0] - lm, idx[:, 1] - cm))) * self.celula_m + self.celula_m / 2
         rot, n = label(C, structure=np.ones((3, 3)))
         hip = []
-        for k in range(1, n + 1):
-            mk = rot == k
-            massa = float(self.b[mk].sum())
-            lc = np.argwhere(mk)
-            pesos = self.b[mk]
-            l_med, c_med = (lc * pesos[:, None]).sum(0) / pesos.sum()
-            hip.append((massa, *self.xy_de_celula(l_med, c_med)))
+        if n:
+            # massa e centroide ponderado de cada componente, vetorizados (antes: um laço com uma
+            # varredura da grade por componente, lento quando o conjunto está fragmentado)
+            idx = np.arange(1, n + 1)
+            lin, col = np.indices(self.shape)
+            massa = sum_labels(self.b, rot, idx)
+            l_med = sum_labels(self.b * lin, rot, idx) / massa
+            c_med = sum_labels(self.b * col, rot, idx) / massa
+            hip = [(float(m), *self.xy_de_celula(l, c)) for m, l, c in zip(massa, l_med, c_med)]
         hip.sort(reverse=True)
         return raio, float(C.sum()) * self.celula_m ** 2, hip

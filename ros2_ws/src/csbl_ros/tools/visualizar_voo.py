@@ -49,8 +49,10 @@ if __name__ == "__main__":
     ap.add_argument("--duracao", type=float, default=120.0)
     ap.add_argument("--quadros", action="store_true")
     ap.add_argument("--saida", default=os.path.join(RAIZ, "resultados"))
+    ap.add_argument("--mapa", default=None, help="pasta do mapa (padrão: mapas/sintetico)")
+    ap.add_argument("--qhat", default=None, help="tabela q̂ (padrão: config/qhat_sintetico.json)")
     a = ap.parse_args()
-    mapa, q = carregar_mapa(), carregar_qhat()
+    mapa, q = carregar_mapa(a.mapa), carregar_qhat(a.qhat)
     regs = voar(mapa, a.seed, q, a.duracao, guardar_crenca=True)
     os.makedirs(a.saida, exist_ok=True)
 

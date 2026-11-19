@@ -1,0 +1,42 @@
+{
+ "csv": "resultados_mapa_real/E_chuva_300m_alfa002_salvaguardas/avaliacao_por_imagem.csv",
+ "voos": 50,
+ "imagens": 6000,
+ "B": 5000,
+ "voos_com_falso_compromisso_csbl": 0,
+ "fc_csbl": {
+  "valor": 0.0,
+  "ic95": [
+   0.0,
+   0.0
+  ]
+ },
+ "fc_map": {
+  "valor": 0.1113,
+  "ic95": [
+   0.063,
+   0.1658
+  ]
+ },
+ "fc_top1": {
+  "valor": 0.1747,
+  "ic95": [
+   0.121,
+   0.2348
+  ]
+ },
+ "disponibilidade": {
+  "valor": 0.0,
+  "ic95": [
+   0.0,
+   0.0
+  ]
+ },
+ "cobertura": {
+  "valor": 0.992,
+  "ic95": [
+   0.9832,
+   0.9992
+  ]
+ }
+}

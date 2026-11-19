@@ -1,0 +1,42 @@
+{
+ "csv": "resultados_mapa_real/pvh_s2_seca2024_seca2025/avaliacao_por_imagem.csv",
+ "voos": 50,
+ "imagens": 6000,
+ "B": 5000,
+ "voos_com_falso_compromisso_csbl": 4,
+ "fc_csbl": {
+  "valor": 0.0123,
+  "ic95": [
+   0.002,
+   0.0267
+  ]
+ },
+ "fc_map": {
+  "valor": 0.0688,
+  "ic95": [
+   0.029,
+   0.1157
+  ]
+ },
+ "fc_top1": {
+  "valor": 0.0993,
+  "ic95": [
+   0.0532,
+   0.1538
+  ]
+ },
+ "disponibilidade": {
+  "valor": 0.9002,
+  "ic95": [
+   0.8613,
+   0.9325
+  ]
+ },
+ "cobertura": {
+  "valor": 0.944,
+  "ic95": [
+   0.9038,
+   0.9772
+  ]
+ }
+}

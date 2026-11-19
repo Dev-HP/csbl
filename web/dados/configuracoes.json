@@ -1,0 +1,647 @@
+{
+ "versao": 1,
+ "mapa": {
+  "pasta": "dados/mapas/pvh_s2",
+  "meta": {
+   "res_m": 10.0,
+   "lat0": -8.798050528091588,
+   "lon0": -63.921541090490564,
+   "nome": "pvh_s2_seca2024_seca2025",
+   "H": 800,
+   "W": 800,
+   "regioes": {}
+  },
+  "fontes": {
+   "seca2025": {
+    "fonte": "Copernicus Sentinel-2 L2A (produto 'visual', cor real), via AWS Open Data / Earth Search",
+    "licenca": "Copernicus Sentinel data, uso livre com atribuição: 'Contains modified Copernicus Sentinel data'",
+    "referencia": {
+     "data": "2024-07-31",
+     "item": "S2A_20LLR_20240731_0_L2A",
+     "nuvens": 0.002386,
+     "href": "http://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/20/L/LR/2024/7/S2A_20LLR_20240731_0_L2A/TCI.tif"
+    },
+    "camera": {
+     "data": "2025-08-27",
+     "item": "S2A_20LLR_20250827_1_L2A",
+     "nuvens": 0.004147,
+     "href": "http://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/20/L/LR/2025/8/S2A_20LLR_20250827_1_L2A/TCI.tif"
+    },
+    "crs": "EPSG:32720",
+    "centro": [
+     -8.762,
+     -63.885
+    ],
+    "lado_km": 8.0
+   },
+   "chuva2023": {
+    "fonte": "Copernicus Sentinel-2 L2A (produto 'visual', cor real), via AWS Open Data / Earth Search",
+    "licenca": "Copernicus Sentinel data, uso livre com atribuição: 'Contains modified Copernicus Sentinel data'",
+    "referencia": {
+     "data": "2024-07-31",
+     "item": "S2A_20LLR_20240731_0_L2A",
+     "nuvens": 0.002386,
+     "href": "http://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/20/L/LR/2024/7/S2A_20LLR_20240731_0_L2A/TCI.tif"
+    },
+    "camera": {
+     "data": "2023-11-16",
+     "item": "S2B_20LLR_20231116_0_L2A",
+     "nuvens": 1.020413,
+     "href": "http://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/20/L/LR/2023/11/S2B_20LLR_20231116_0_L2A/TCI.tif"
+    },
+    "crs": "EPSG:32720",
+    "centro": [
+     -8.762,
+     -63.885
+    ],
+    "lado_km": 8.0
+   }
+  },
+  "atribuicao": "Contém dados modificados do Copernicus Sentinel (2023–2025)"
+ },
+ "cenarios": [
+  {
+   "id": "urbano",
+   "nome": "Partida fria sobre a malha urbana (centro)",
+   "x0": 4500.0,
+   "y0": 4500.0,
+   "yaw0": 0.6,
+   "janelas_gnss": []
+  },
+  {
+   "id": "rio",
+   "nome": "Partida fria sobre o Rio Madeira, rumo leste",
+   "x0": 550.0,
+   "y0": 3600.0,
+   "yaw0": 0.0,
+   "janelas_gnss": []
+  },
+  {
+   "id": "gnss15",
+   "nome": "GNSS nos primeiros 15 s e depois perda total",
+   "x0": 2600.0,
+   "y0": 2600.0,
+   "yaw0": 0.8,
+   "janelas_gnss": [
+    [
+     0.0,
+     15.0
+    ]
+   ]
+  },
+  {
+   "id": "livre",
+   "nome": "Patrulha livre: posição e rumo sorteados pela semente",
+   "x0": null,
+   "y0": null,
+   "yaw0": null,
+   "janelas_gnss": []
+  }
+ ],
+ "configuracoes": [
+  {
+   "id": "seca2025_300m_a010_salv",
+   "camera": "seca2025",
+   "camera_rotulo": "27/08/2025 (seca, um ano depois)",
+   "textura": "textura_seca2025.png",
+   "altitude": 300,
+   "alpha": 0.1,
+   "salvaguardas": true,
+   "est_extra": {
+    "n_reloc": 3,
+    "raio_max_rastreio": 180.0
+   },
+   "qhat": "dados/qhat/seca2025_300m_a010_salv.json",
+   "recomendada": true,
+   "avaliacao": {
+    "imagens": 6000,
+    "fc_top1": 0.09933333333333333,
+    "fc_map": 0.06883333333333333,
+    "fc_csbl": 0.0021666666666666666,
+    "disponibilidade": 0.8846666666666667,
+    "cobertura": 0.944,
+    "erro_mediano_top1": 8.986755138776783,
+    "erro_mediano_map": 8.825008217817043,
+    "erro_mediano_csbl": 4.9795267789666555,
+    "erro_p95_csbl": 9.793415160563871,
+    "voos_localizados": "50/50",
+    "tempo_mediano_ate_localizar_s": 6.999999999999991
+   },
+   "ic95": {
+    "csv": "resultados_mapa_real/A_seca_300m_salvaguardas/avaliacao_por_imagem.csv",
+    "voos": 50,
+    "imagens": 6000,
+    "B": 5000,
+    "voos_com_falso_compromisso_csbl": 1,
+    "fc_csbl": {
+     "valor": 0.0022,
+     "ic95": [
+      0.0,
+      0.0065
+     ]
+    },
+    "fc_map": {
+     "valor": 0.0688,
+     "ic95": [
+      0.029,
+      0.1157
+     ]
+    },
+    "fc_top1": {
+     "valor": 0.0993,
+     "ic95": [
+      0.0532,
+      0.1538
+     ]
+    },
+    "disponibilidade": {
+     "valor": 0.8847,
+     "ic95": [
+      0.8368,
+      0.9255
+     ]
+    },
+    "cobertura": {
+     "valor": 0.944,
+     "ic95": [
+      0.9038,
+      0.9772
+     ]
+    }
+   }
+  },
+  {
+   "id": "seca2025_300m_a002_salv",
+   "camera": "seca2025",
+   "camera_rotulo": "27/08/2025 (seca, um ano depois)",
+   "textura": "textura_seca2025.png",
+   "altitude": 300,
+   "alpha": 0.02,
+   "salvaguardas": true,
+   "est_extra": {
+    "n_reloc": 3,
+    "raio_max_rastreio": 180.0
+   },
+   "qhat": "dados/qhat/seca2025_300m_a002_salv.json",
+   "recomendada": false,
+   "avaliacao": {
+    "imagens": 6000,
+    "fc_top1": 0.09933333333333333,
+    "fc_map": 0.06883333333333333,
+    "fc_csbl": 0.0,
+    "disponibilidade": 0.0,
+    "cobertura": 0.9945,
+    "erro_mediano_top1": 8.986755138776783,
+    "erro_mediano_map": 8.825008217817043,
+    "erro_mediano_csbl": null,
+    "erro_p95_csbl": null,
+    "voos_localizados": "0/50",
+    "tempo_mediano_ate_localizar_s": null
+   },
+   "ic95": {
+    "csv": "resultados_mapa_real/D_seca_300m_alfa002_salvaguardas/avaliacao_por_imagem.csv",
+    "voos": 50,
+    "imagens": 6000,
+    "B": 5000,
+    "voos_com_falso_compromisso_csbl": 0,
+    "fc_csbl": {
+     "valor": 0.0,
+     "ic95": [
+      0.0,
+      0.0
+     ]
+    },
+    "fc_map": {
+     "valor": 0.0688,
+     "ic95": [
+      0.029,
+      0.1157
+     ]
+    },
+    "fc_top1": {
+     "valor": 0.0993,
+     "ic95": [
+      0.0532,
+      0.1538
+     ]
+    },
+    "disponibilidade": {
+     "valor": 0.0,
+     "ic95": [
+      0.0,
+      0.0
+     ]
+    },
+    "cobertura": {
+     "valor": 0.9945,
+     "ic95": [
+      0.987,
+      0.9997
+     ]
+    }
+   }
+  },
+  {
+   "id": "seca2025_300m_a010",
+   "camera": "seca2025",
+   "camera_rotulo": "27/08/2025 (seca, um ano depois)",
+   "textura": "textura_seca2025.png",
+   "altitude": 300,
+   "alpha": 0.1,
+   "salvaguardas": false,
+   "est_extra": {},
+   "qhat": "dados/qhat/seca2025_300m_a010.json",
+   "recomendada": false,
+   "avaliacao": {
+    "imagens": 6000,
+    "fc_top1": 0.09933333333333333,
+    "fc_map": 0.06883333333333333,
+    "fc_csbl": 0.012333333333333333,
+    "disponibilidade": 0.9001666666666667,
+    "cobertura": 0.944,
+    "erro_mediano_top1": 8.986755138776783,
+    "erro_mediano_map": 8.825008217817043,
+    "erro_mediano_csbl": 5.0462739851818545,
+    "erro_p95_csbl": 10.297497075856256,
+    "voos_localizados": "50/50",
+    "tempo_mediano_ate_localizar_s": 6.999999999999991
+   },
+   "ic95": {
+    "csv": "resultados_mapa_real/pvh_s2_seca2024_seca2025/avaliacao_por_imagem.csv",
+    "voos": 50,
+    "imagens": 6000,
+    "B": 5000,
+    "voos_com_falso_compromisso_csbl": 4,
+    "fc_csbl": {
+     "valor": 0.0123,
+     "ic95": [
+      0.002,
+      0.0267
+     ]
+    },
+    "fc_map": {
+     "valor": 0.0688,
+     "ic95": [
+      0.029,
+      0.1157
+     ]
+    },
+    "fc_top1": {
+     "valor": 0.0993,
+     "ic95": [
+      0.0532,
+      0.1538
+     ]
+    },
+    "disponibilidade": {
+     "valor": 0.9002,
+     "ic95": [
+      0.8613,
+      0.9325
+     ]
+    },
+    "cobertura": {
+     "valor": 0.944,
+     "ic95": [
+      0.9038,
+      0.9772
+     ]
+    }
+   }
+  },
+  {
+   "id": "chuva2023_300m_a010_salv",
+   "camera": "chuva2023",
+   "camera_rotulo": "16/11/2023 (chuvas, com nuvens e sombras)",
+   "textura": "textura_chuva2023.png",
+   "altitude": 300,
+   "alpha": 0.1,
+   "salvaguardas": true,
+   "est_extra": {
+    "n_reloc": 3,
+    "raio_max_rastreio": 180.0
+   },
+   "qhat": "dados/qhat/chuva2023_300m_a010_salv.json",
+   "recomendada": false,
+   "avaliacao": {
+    "imagens": 6000,
+    "fc_top1": 0.17466666666666666,
+    "fc_map": 0.11133333333333334,
+    "fc_csbl": 0.004166666666666667,
+    "disponibilidade": 0.8308333333333333,
+    "cobertura": 0.92,
+    "erro_mediano_top1": 9.859266950594122,
+    "erro_mediano_map": 9.477660183347211,
+    "erro_mediano_csbl": 5.693520668848595,
+    "erro_p95_csbl": 11.484186817691599,
+    "voos_localizados": "50/50",
+    "tempo_mediano_ate_localizar_s": 6.999999999999991
+   },
+   "ic95": {
+    "csv": "resultados_mapa_real/B_chuva_300m_salvaguardas/avaliacao_por_imagem.csv",
+    "voos": 50,
+    "imagens": 6000,
+    "B": 5000,
+    "voos_com_falso_compromisso_csbl": 2,
+    "fc_csbl": {
+     "valor": 0.0042,
+     "ic95": [
+      0.0,
+      0.012
+     ]
+    },
+    "fc_map": {
+     "valor": 0.1113,
+     "ic95": [
+      0.063,
+      0.1658
+     ]
+    },
+    "fc_top1": {
+     "valor": 0.1747,
+     "ic95": [
+      0.121,
+      0.2348
+     ]
+    },
+    "disponibilidade": {
+     "valor": 0.8308,
+     "ic95": [
+      0.7787,
+      0.8777
+     ]
+    },
+    "cobertura": {
+     "valor": 0.92,
+     "ic95": [
+      0.8747,
+      0.9585
+     ]
+    }
+   }
+  },
+  {
+   "id": "chuva2023_300m_a002_salv",
+   "camera": "chuva2023",
+   "camera_rotulo": "16/11/2023 (chuvas, com nuvens e sombras)",
+   "textura": "textura_chuva2023.png",
+   "altitude": 300,
+   "alpha": 0.02,
+   "salvaguardas": true,
+   "est_extra": {
+    "n_reloc": 3,
+    "raio_max_rastreio": 180.0
+   },
+   "qhat": "dados/qhat/chuva2023_300m_a002_salv.json",
+   "recomendada": false,
+   "avaliacao": {
+    "imagens": 6000,
+    "fc_top1": 0.17466666666666666,
+    "fc_map": 0.11133333333333334,
+    "fc_csbl": 0.0,
+    "disponibilidade": 0.0,
+    "cobertura": 0.992,
+    "erro_mediano_top1": 9.859266950594122,
+    "erro_mediano_map": 9.477660183347211,
+    "erro_mediano_csbl": null,
+    "erro_p95_csbl": null,
+    "voos_localizados": "0/50",
+    "tempo_mediano_ate_localizar_s": null
+   },
+   "ic95": {
+    "csv": "resultados_mapa_real/E_chuva_300m_alfa002_salvaguardas/avaliacao_por_imagem.csv",
+    "voos": 50,
+    "imagens": 6000,
+    "B": 5000,
+    "voos_com_falso_compromisso_csbl": 0,
+    "fc_csbl": {
+     "valor": 0.0,
+     "ic95": [
+      0.0,
+      0.0
+     ]
+    },
+    "fc_map": {
+     "valor": 0.1113,
+     "ic95": [
+      0.063,
+      0.1658
+     ]
+    },
+    "fc_top1": {
+     "valor": 0.1747,
+     "ic95": [
+      0.121,
+      0.2348
+     ]
+    },
+    "disponibilidade": {
+     "valor": 0.0,
+     "ic95": [
+      0.0,
+      0.0
+     ]
+    },
+    "cobertura": {
+     "valor": 0.992,
+     "ic95": [
+      0.9832,
+      0.9992
+     ]
+    }
+   }
+  },
+  {
+   "id": "chuva2023_300m_a010",
+   "camera": "chuva2023",
+   "camera_rotulo": "16/11/2023 (chuvas, com nuvens e sombras)",
+   "textura": "textura_chuva2023.png",
+   "altitude": 300,
+   "alpha": 0.1,
+   "salvaguardas": false,
+   "est_extra": {},
+   "qhat": "dados/qhat/chuva2023_300m_a010.json",
+   "recomendada": false,
+   "avaliacao": {
+    "imagens": 6000,
+    "fc_top1": 0.17466666666666666,
+    "fc_map": 0.11133333333333334,
+    "fc_csbl": 0.0235,
+    "disponibilidade": 0.8695,
+    "cobertura": 0.92,
+    "erro_mediano_top1": 9.859266950594122,
+    "erro_mediano_map": 9.477660183347211,
+    "erro_mediano_csbl": 5.852771922149208,
+    "erro_p95_csbl": 13.68463696504198,
+    "voos_localizados": "50/50",
+    "tempo_mediano_ate_localizar_s": 6.999999999999991
+   },
+   "ic95": {
+    "csv": "resultados_mapa_real/pvh_s2_seca2024_chuva2023/avaliacao_por_imagem.csv",
+    "voos": 50,
+    "imagens": 6000,
+    "B": 5000,
+    "voos_com_falso_compromisso_csbl": 7,
+    "fc_csbl": {
+     "valor": 0.0235,
+     "ic95": [
+      0.006,
+      0.046
+     ]
+    },
+    "fc_map": {
+     "valor": 0.1113,
+     "ic95": [
+      0.063,
+      0.1658
+     ]
+    },
+    "fc_top1": {
+     "valor": 0.1747,
+     "ic95": [
+      0.121,
+      0.2348
+     ]
+    },
+    "disponibilidade": {
+     "valor": 0.8695,
+     "ic95": [
+      0.8327,
+      0.9015
+     ]
+    },
+    "cobertura": {
+     "valor": 0.92,
+     "ic95": [
+      0.8747,
+      0.9585
+     ]
+    }
+   }
+  },
+  {
+   "id": "seca2025_120m_a010_salv",
+   "camera": "seca2025",
+   "camera_rotulo": "27/08/2025 (seca, um ano depois)",
+   "textura": "textura_seca2025.png",
+   "altitude": 120,
+   "alpha": 0.1,
+   "salvaguardas": true,
+   "est_extra": {
+    "n_reloc": 3,
+    "raio_max_rastreio": 180.0
+   },
+   "qhat": "dados/qhat/seca2025_120m_a010_salv.json",
+   "recomendada": false,
+   "avaliacao": {
+    "imagens": 6000,
+    "fc_top1": 0.7835,
+    "fc_map": 0.18433333333333332,
+    "fc_csbl": 0.005833333333333334,
+    "disponibilidade": 0.663,
+    "cobertura": 0.9195,
+    "erro_mediano_top1": 3996.9360800110117,
+    "erro_mediano_map": 10.295146808957579,
+    "erro_mediano_csbl": 5.42122978768971,
+    "erro_p95_csbl": 12.250078349075986,
+    "voos_localizados": "46/50",
+    "tempo_mediano_ate_localizar_s": 24.500000000000078
+   },
+   "ic95": {
+    "csv": "resultados_mapa_real/C_seca_120m_salvaguardas/avaliacao_por_imagem.csv",
+    "voos": 50,
+    "imagens": 6000,
+    "B": 5000,
+    "voos_com_falso_compromisso_csbl": 3,
+    "fc_csbl": {
+     "valor": 0.0058,
+     "ic95": [
+      0.0,
+      0.0165
+     ]
+    },
+    "fc_map": {
+     "valor": 0.1843,
+     "ic95": [
+      0.117,
+      0.2593
+     ]
+    },
+    "fc_top1": {
+     "valor": 0.7835,
+     "ic95": [
+      0.7612,
+      0.8057
+     ]
+    },
+    "disponibilidade": {
+     "valor": 0.663,
+     "ic95": [
+      0.5917,
+      0.731
+     ]
+    },
+    "cobertura": {
+     "valor": 0.9195,
+     "ic95": [
+      0.8653,
+      0.9637
+     ]
+    }
+   }
+  }
+ ],
+ "referencia_nativa": [
+  {
+   "seed": 3,
+   "duracao": 120.0,
+   "config": "seca2025_300m_a010_salv",
+   "resumo": {
+    "imagens": 120,
+    "disponibilidade": 0.18333333333333332,
+    "falso_compromisso": 0.0,
+    "falso_compromisso_map": 0.775,
+    "erro_mediano_comprometido": 5.605,
+    "erro_p95_comprometido": 8.667,
+    "t_primeira_localizacao": 6.0,
+    "falso_compromisso_top1": 0.875
+   }
+  },
+  {
+   "seed": 7,
+   "duracao": 120.0,
+   "config": "seca2025_300m_a010_salv",
+   "resumo": {
+    "imagens": 120,
+    "disponibilidade": 0.95,
+    "falso_compromisso": 0.0,
+    "falso_compromisso_map": 0.0,
+    "erro_mediano_comprometido": 5.355,
+    "erro_p95_comprometido": 7.9105,
+    "t_primeira_localizacao": 7.0,
+    "falso_compromisso_top1": 0.0
+   }
+  },
+  {
+   "seed": 10,
+   "duracao": 120.0,
+   "config": "seca2025_300m_a010_salv",
+   "resumo": {
+    "imagens": 120,
+    "disponibilidade": 0.7083333333333334,
+    "falso_compromisso": 0.10833333333333334,
+    "falso_compromisso_map": 0.4083333333333333,
+    "erro_mediano_comprometido": 4.65,
+    "erro_p95_comprometido": 3639.562,
+    "t_primeira_localizacao": 40.0,
+    "falso_compromisso_top1": 0.36666666666666664
+   }
+  }
+ ],
+ "criterios": {
+  "falso_compromisso_max": 0.0,
+  "erro_mediano_max_m": 10.0,
+  "disponibilidade_min": 0.5,
+  "exige_localizacao": true
+ }
+}

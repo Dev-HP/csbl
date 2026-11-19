@@ -1,7 +1,7 @@
-// Tailwind 3.4.17 (mesma versão do CDN usado antes). Gera web/assets/tailwind.css a partir das classes do index.html.
+// Tailwind 3.4.17. Gera web/assets/tailwind.css a partir das classes usadas nas páginas e no JavaScript.
 // Recompilar após mudar classes:  npm run build:css   (na raiz do repositório)
 module.exports = {
-  content: ["./web/index.html"],
+  content: ["./web/*.html", "./web/js/*.js"],
   theme: { extend: {} },
   plugins: [],
 };

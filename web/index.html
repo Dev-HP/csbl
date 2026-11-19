@@ -1,1948 +1,310 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Demonstração interativa do CSBL: relocalização global de VANT sem GNSS por imagens de satélite, conjuntos conformais calibrados e filtro de Kalman de 6 estados (Porto Velho, RO)." />
-  <meta name="theme-color" content="#090d16" />
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="CSBL Ground Control Station — Porto Velho, RO" />
-  <meta property="og:description" content="Localização de drone sem GNSS com Conformal Prediction: simulação interativa no navegador." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090d16'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%2322d3ee' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%2334d399'/%3E%3C/svg%3E" />
-  <title>CSBL GCS — Estação de Operação e Autolocalização Online (Porto Velho, RO)</title>
+  <title>Estação CSBL</title>
+  <meta name="description" content="Estação de validação do CSBL: drone simulado sobre imagens reais de satélite de Porto Velho (Sentinel-2), sem GNSS, rodando no navegador o mesmo núcleo Python do projeto." />
+  <meta name="theme-color" content="#0a0f1a" />
+  <meta property="og:title" content="Estação CSBL — Porto Velho, RO" />
+  <meta property="og:description" content="Localização de drone sem GNSS com conjuntos conformais, sobre imagem real de satélite." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0f1a'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%2322d3ee' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%2334d399'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="assets/tailwind.css" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #090d16;
-      color: #f1f5f9;
-      overflow-x: hidden;
-    }
-    .mono {
-      font-family: 'JetBrains Mono', monospace;
-    }
-    canvas.pixelated {
-      image-rendering: pixelated;
-    }
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0f172a;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 3px;
-    }
+    :root { color-scheme: dark; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #0a0f1a; color: #e2e8f0; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    canvas.px { image-rendering: pixelated; }
+    .aba[aria-selected="true"] { background: #0e7490; color: #fff; border-color: #22d3ee; }
+    .card { background: rgba(15, 23, 42, .92); border: 1px solid #1e293b; border-radius: .75rem; }
+    .rot { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #94a3b8; font-weight: 600; }
+    .btn { padding: .35rem .7rem; border-radius: .5rem; font-size: 12px; font-weight: 600; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; }
+    .btn:hover { background: #334155; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-on { background: #0e7490; border-color: #22d3ee; color: #fff; }
+    .campo { background: #020617; border: 1px solid #334155; border-radius: .5rem; padding: .3rem .5rem; font-size: 12px; color: #e2e8f0; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-[#090d16] text-slate-100 select-none">
+<body class="min-h-screen flex flex-col">
 
-  <!-- TOP HEADER BAR -->
-  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-30 px-4 py-2.5">
-    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse" id="ledIndicator"></div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">CSBL Ground Control Station</h1>
-            <span class="text-[11px] font-semibold uppercase px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">Porto Velho, RO (4×4 km)</span>
-          </div>
-          <p class="text-[11px] text-slate-400">Localização Global de VANT sem GNSS por Conjuntos Conformais Calibrados + Filtro de Kalman 6 Estados</p>
-        </div>
+<header class="border-b border-slate-800 bg-slate-950/90 sticky top-0 z-30 px-4 py-2.5">
+  <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+    <div class="min-w-0">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+        <h1 class="text-base font-bold text-white">Estação CSBL</h1>
+        <span class="text-[11px] px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Porto Velho, RO · Sentinel-2 real · 8×8 km</span>
       </div>
-
-      <!-- PRIMARY SIMULATION TRANSPORT CONTROLS -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="btnPlayPause" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow">
-          <span id="playIcon">▶</span> <span id="playText">Iniciar Operação</span>
-        </button>
-        <button id="btnStep" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-          +1s Passo
-        </button>
-        <button id="btnReset" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-          ↺ Reiniciar
-        </button>
-
-        <div class="h-5 w-px bg-slate-800 mx-1 hidden sm:block"></div>
-
-        <!-- SPEED MULTIPLIER -->
-        <div class="flex items-center bg-slate-950 border border-slate-800 rounded-lg p-0.5 text-xs">
-          <span class="px-2 text-[11px] text-slate-400">Vel:</span>
-          <button type="button" data-speed="1" class="speed-btn px-2 py-1 rounded font-mono text-[11px] bg-sky-600 text-white">1x</button>
-          <button type="button" data-speed="2" class="speed-btn px-2 py-1 rounded font-mono text-[11px] text-slate-400 hover:text-white">2x</button>
-          <button type="button" data-speed="5" class="speed-btn px-2 py-1 rounded font-mono text-[11px] text-slate-400 hover:text-white">5x</button>
-          <button type="button" data-speed="10" class="speed-btn px-2 py-1 rounded font-mono text-[11px] text-slate-400 hover:text-white">10x</button>
-        </div>
-
-        <!-- EXTENDED DURATION SELECTOR -->
-        <div class="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1">
-          <label for="selectDuration" class="text-[11px] text-slate-400">Duração:</label>
-          <select id="selectDuration" class="bg-transparent text-xs font-semibold text-sky-300 focus:outline-none">
-            <option value="300" selected class="bg-slate-900">300 s (5 min)</option>
-            <option value="600" class="bg-slate-900">600 s (10 min)</option>
-            <option value="0" class="bg-slate-900">∞ Contínuo</option>
-            <option value="120" class="bg-slate-900">120 s (Padrão)</option>
-          </select>
-        </div>
-      </div>
+      <p class="text-[11px] text-slate-400">Drone simulado sem GNSS sobre imagem real de satélite. O estimador é o núcleo Python do projeto (<span class="mono">csbl_ros.core</span>) rodando no navegador.</p>
     </div>
-  </header>
+    <nav class="flex flex-wrap gap-1.5" role="tablist">
+      <button class="aba btn" role="tab" data-aba="sim" aria-selected="true">Simulação</button>
+      <button class="aba btn" role="tab" data-aba="analise" aria-selected="false">Analisar voo</button>
+      <button class="aba btn" role="tab" data-aba="aovivo" aria-selected="false">Ao vivo (ROS 2)</button>
+      <button class="aba btn" role="tab" data-aba="validacao" aria-selected="false">Validação</button>
+      <button class="aba btn" role="tab" data-aba="checklist" aria-selected="false">Checklist de campo</button>
+      <a class="btn" href="demo.html" title="Simulação simplificada antiga">Demo didática ↗</a>
+    </nav>
+  </div>
+  <div id="barraCarga" class="max-w-[1600px] mx-auto mt-2">
+    <div class="flex items-center gap-2 text-[11px] text-slate-300">
+      <span id="cargaTexto">Preparando…</span>
+      <div class="flex-1 h-1.5 bg-slate-800 rounded"><div id="cargaBarra" class="h-1.5 bg-cyan-400 rounded" style="width:2%"></div></div>
+    </div>
+  </div>
+</header>
 
-  <!-- TOAST BANNER FOR EVENTS -->
-  <div id="toastBanner" class="hidden fixed bottom-4 right-4 z-50 max-w-md bg-slate-900/95 border border-emerald-500/60 text-slate-100 px-4 py-3 rounded-xl shadow-2xl backdrop-blur flex items-center gap-3">
-    <div id="toastDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></div>
-    <div class="text-xs leading-relaxed" id="toastMsg">Evento operacional registrado.</div>
+<main class="max-w-[1600px] w-full mx-auto flex-1 p-3 sm:p-4">
+
+<!-- ======================================================== SIMULAÇÃO -->
+<section data-painel="sim" class="grid grid-cols-1 xl:grid-cols-12 gap-3">
+  <div class="xl:col-span-7 flex flex-col gap-3 min-w-0">
+    <div class="card p-3 flex flex-col gap-2.5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        <label class="flex flex-col gap-1"><span class="rot">Cenário</span><select id="selCenario" class="campo"></select></label>
+        <label class="flex flex-col gap-1"><span class="rot">Configuração calibrada</span><select id="selConfig" class="campo"></select></label>
+        <label class="flex flex-col gap-1"><span class="rot">Semente do voo</span><input id="inSeed" type="number" value="7" min="0" class="campo mono" /></label>
+        <label class="flex flex-col gap-1"><span class="rot">Duração</span>
+          <select id="selDuracao" class="campo"><option value="120">120 s (como na avaliação)</option><option value="300">300 s</option><option value="0">sem fim</option></select></label>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btnAplicar" class="btn btn-on" disabled>Carregando núcleo…</button>
+        <button id="btnPlay" class="btn" disabled>▶ Iniciar</button>
+        <button id="btnPasso" class="btn" disabled>+1 s</button>
+        <span class="rot ml-2">Velocidade</span>
+        <div id="grpVel" class="flex gap-1"></div>
+        <span class="text-[11px] text-slate-400 mono ml-auto" id="txtRitmo">—</span>
+      </div>
+      <p id="avisoConfig" class="text-[11px] text-amber-300 hidden"></p>
+    </div>
+
+    <div class="card p-3 flex flex-col gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Mapa real + crença, conjunto conformal Cₖ e hipóteses</h2>
+        <div class="flex flex-wrap gap-2 text-[11px] text-slate-300">
+          <label><input type="checkbox" data-camada="crenca" checked> crença</label>
+          <label><input type="checkbox" data-camada="conjunto" checked> Cₖ</label>
+          <label><input type="checkbox" data-camada="hipoteses" checked> hipóteses</label>
+          <label><input type="checkbox" data-camada="trilhas" checked> trilhas</label>
+          <label><input type="checkbox" data-camada="top1" checked> Top-1/MAP</label>
+          <label><input type="checkbox" data-camada="camera" checked> footprint</label>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="rot">Clique no mapa:</span>
+        <button class="btn btn-on" data-clique="waypoint">🎯 Waypoint</button>
+        <button class="btn" data-clique="teleporte" title="Move o drone verdadeiro sem avisar o estimador">🚁 Sequestro (teleporte)</button>
+        <button class="btn" data-clique="nenhum">Nada</button>
+        <span class="rot ml-2">GNSS:</span>
+        <button class="btn btn-on" data-gnss="auto" title="Segue as janelas do cenário">cenário</button>
+        <button class="btn" data-gnss="on">ligado</button>
+        <button class="btn" data-gnss="off">desligado</button>
+        <button id="btnGiroE" class="btn" title="Girar 15° à esquerda">⟲</button>
+        <button id="btnAuto" class="btn" title="Volta ao piloto automático">Auto</button>
+        <button id="btnGiroD" class="btn" title="Girar 15° à direita">⟳</button>
+        <button id="btnReiniciarCrenca" class="btn" title="Estimador esquece onde está">⚡ Reiniciar crença</button>
+      </div>
+      <div class="relative w-full aspect-square bg-black rounded-lg overflow-hidden border border-slate-800">
+        <canvas id="cvMapa" width="800" height="800" class="w-full h-full block cursor-crosshair"></canvas>
+        <div class="absolute top-2 left-2 flex flex-col gap-1 pointer-events-none">
+          <div id="badgeEstado" class="px-2.5 py-1 rounded text-xs font-bold bg-slate-800/90 border border-slate-600">—</div>
+          <div id="badgeTrava" class="px-2 py-0.5 rounded text-[11px] mono bg-slate-950/85 border border-slate-800">—</div>
+        </div>
+        <div id="badgeGnss" class="absolute top-2 right-2 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-950/85 border border-slate-700">GNSS —</div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+        <div class="flex flex-wrap gap-3">
+          <span><span class="inline-block w-3 h-2 align-middle" style="background:linear-gradient(90deg,#5b1a4f,#ff7a2f,#ffe866)"></span> crença: 1× a 1000× mais provável que o uniforme</span>
+          <span><span class="inline-block w-3 h-0.5 bg-white align-middle"></span> trajeto real (avaliador)</span>
+          <span><span class="inline-block w-3 h-0.5 bg-emerald-400 align-middle"></span> estimado (comprometido)</span>
+          <span><span class="inline-block w-2.5 h-2.5 border border-cyan-300 align-middle"></span> borda de Cₖ</span>
+          <span><span class="inline-block w-2 h-2 bg-fuchsia-500 align-middle"></span> MAP</span>
+          <span><span class="inline-block w-2 h-2 rounded-full bg-orange-400 align-middle"></span> Top-1</span>
+        </div>
+        <span class="mono" id="txtCursor">—</span>
+      </div>
+      <p class="text-[10px] text-slate-500" id="txtAtribuicao">Contém dados modificados do Copernicus Sentinel (2023–2025).</p>
+    </div>
   </div>
 
-  <!-- MAIN WORKSPACE GRID -->
-  <main class="max-w-[1600px] w-full mx-auto flex-1 p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
-
-    <!-- LEFT COLUMN (5 COLS): INTERACTIVE TACTICAL MAP + FLIGHT CONTROLS -->
-    <section class="lg:col-span-5 flex flex-col gap-3">
-      <!-- SCENARIO & TACTICAL TOOLBAR -->
-      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex flex-col gap-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <label for="selectScenario" class="text-xs font-semibold text-slate-300">Cenário Operacional em Porto Velho:</label>
-          <select id="selectScenario" class="flex-1 min-w-[220px] bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-sky-500">
-            <option value="urbano">1. Malha Urbana: Nova PVH → Shopping → IFRO Calama (Partida Fria)</option>
-            <option value="fluvial">2. Rio Madeira → Mata Ciliar → Av. Calama (Partida Fria na Água)</option>
-            <option value="gnss15">3. Queda de GNSS na Mata Ciliar (GNSS 0–15 s → Floresta sem Sinal)</option>
-            <option value="livre">4. Patrulha Estendida multi-bairros (300 s+ por Porto Velho)</option>
-          </select>
-        </div>
-
-        <!-- INTERACTIVE CLICK MODE & MANUAL STEERING -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">
-          <button id="btnModeWaypoint" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-sky-600/30 text-sky-300 border border-sky-500/50 transition text-center">
-            🎯 Clique: Waypoint
-          </button>
-          <button id="btnModeTeleport" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition text-center">
-            🚁 Clique: Teleporte
-          </button>
-          <button id="btnToggleGnss" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition text-center">
-            📡 GNSS: DESLIGADO
-          </button>
-          <button id="btnKidnapReset" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-600/20 text-amber-300 border border-amber-500/40 hover:bg-amber-600/30 transition text-center">
-            ⚡ Resetar Crença
-          </button>
-        </div>
-
-        <!-- LIVE HARDWARE / REAL CAMERA / REAL SATELLITE OPERATION BAR -->
-        <div class="border-t border-slate-800 pt-2 mt-0.5 flex flex-wrap items-center justify-between gap-1.5">
-          <span class="text-[11px] font-semibold text-emerald-400 flex items-center gap-1">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Entrada ao Vivo:
-          </span>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button id="btnSatRealToggle" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600/25 text-emerald-300 border border-emerald-500/50 hover:bg-emerald-600/35 transition">
-              🛰 Satélite Real (Esri): ATIVO
-            </button>
-            <button id="btnLiveWebcam" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-600/20 text-sky-300 border border-sky-500/40 hover:bg-sky-600/30 transition">
-              📷 Usar Câmera Real
-            </button>
-            <label for="inputUploadFoto" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-purple-600/20 text-purple-300 border border-purple-500/40 hover:bg-purple-600/30 transition cursor-pointer">
-              🖼 Testar Foto Aérea
-            </label>
-            <input id="inputUploadFoto" type="file" accept="image/*" class="hidden" />
-            <video id="webcamVideo" autoplay playsinline muted class="hidden"></video>
-          </div>
+  <div class="xl:col-span-5 flex flex-col gap-3 min-w-0">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="card p-3">
+        <div class="rot mb-1">Estimador (não vê a verdade)</div>
+        <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[12px] mono">
+          <span class="text-slate-400">t</span><span id="vT">—</span>
+          <span class="text-slate-400">estado</span><span id="vEstado">—</span>
+          <span class="text-slate-400">raio Cₖ</span><span id="vRaio">—</span>
+          <span class="text-slate-400">área Cₖ</span><span id="vArea">—</span>
+          <span class="text-slate-400">q̂ₖ</span><span id="vQ">—</span>
+          <span class="text-slate-400">hipóteses</span><span id="vHip">—</span>
+          <span class="text-slate-400">NCC máx.</span><span id="vNcc">—</span>
+          <span class="text-slate-400">estimativa</span><span id="vEst" class="text-emerald-300">—</span>
+          <span class="text-slate-400">σ posição</span><span id="vSigma">—</span>
+          <span class="text-slate-400">viés IMU (KF6)</span><span id="vVies">—</span>
         </div>
       </div>
-
-      <!-- INTERACTIVE SATELLITE + BELIEF MAP CANVAS -->
-      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex flex-col gap-2">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Mosaico de Satélite + Crença Bayesiana e Conjunto Cₖ</h2>
-            <p class="text-[11px] text-slate-400" id="mapInstructionText">Clique em qualquer ponto de Porto Velho para definir um Waypoint de navegação</p>
-          </div>
-          <div class="flex items-center gap-2 text-[11px]">
-            <label class="flex items-center gap-1 cursor-pointer text-slate-300">
-              <input type="checkbox" id="chkShowBelief" checked class="rounded bg-slate-800 border-slate-600 text-sky-500" />
-              Crença
-            </label>
-            <label class="flex items-center gap-1 cursor-pointer text-slate-300">
-              <input type="checkbox" id="chkShowConformal" checked class="rounded bg-slate-800 border-slate-600 text-sky-500" />
-              Conjunto Cₖ
-            </label>
-            <label class="flex items-center gap-1 cursor-pointer text-slate-300">
-              <input type="checkbox" id="chkShowLabels" checked class="rounded bg-slate-800 border-slate-600 text-sky-500" />
-              Regiões
-            </label>
-          </div>
+      <div class="card p-3">
+        <div class="rot mb-1">Avaliador (usa a verdade)</div>
+        <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[12px] mono">
+          <span class="text-slate-400">posição real</span><span id="vReal">—</span>
+          <span class="text-slate-400">erro CSBL</span><span id="vErro">—</span>
+          <span class="text-slate-400">erro MAP</span><span id="vErroMap">—</span>
+          <span class="text-slate-400">erro Top-1</span><span id="vErroTop">—</span>
+          <span class="text-slate-400">verdade ∈ Cₖ</span><span id="vCobre">—</span>
+          <span class="text-slate-400">velocidade</span><span id="vVel">—</span>
         </div>
-
-        <div class="relative w-full aspect-square max-h-[520px] mx-auto bg-slate-950 rounded-lg overflow-hidden border border-slate-800">
-          <canvas id="mapCanvas" width="500" height="500" class="w-full h-full cursor-crosshair block"></canvas>
-
-          <!-- FLOATING STATE BADGE ON MAP -->
-          <div class="absolute top-2.5 left-2.5 pointer-events-none flex flex-col gap-1">
-            <div id="mapStateBadge" class="px-2.5 py-1 rounded-md text-xs font-bold tracking-wide bg-slate-800/90 text-slate-200 border border-slate-600 shadow">
-              PROCURANDO
-            </div>
-            <div id="mapLockBadge" class="px-2 py-0.5 rounded text-[11px] mono bg-slate-950/85 text-slate-300 border border-slate-800">
-              Trava: [○] [○] [○] (0/3)
-            </div>
-          </div>
-
-          <!-- FLOATING HEADING JOYSTICK OVERLAY -->
-          <div class="absolute bottom-2.5 left-2.5 flex items-center gap-1 bg-slate-950/90 border border-slate-800 rounded-lg p-1 shadow">
-            <button id="btnTurnLeft" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200" title="Girar 15° à esquerda">⟲ -15°</button>
-            <button id="btnClearWp" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300">Auto</button>
-            <button id="btnTurnRight" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200" title="Girar 15° à direita">+15° ⟳</button>
-          </div>
-        </div>
-
-        <!-- MAP LEGEND -->
-        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-0.5">
-          <div class="flex flex-wrap items-center gap-3">
-            <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-white inline-block"></span> Real</span>
-            <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-emerald-400 inline-block"></span> Estimado CSBL</span>
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border border-cyan-400 inline-block"></span> Contorno Cₖ</span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 bg-rose-500 rotate-45 inline-block"></span> MAP Falso</span>
-          </div>
-          <span class="mono text-[10px] text-slate-400" id="cursorCoords">Origem SW: -8.7612°, -63.9004°</span>
-        </div>
-        <p class="text-[10px] text-slate-500">Imagem de satélite: Esri, Maxar, Earthstar Geographics e comunidade de usuários GIS (Esri World Imagery), apenas para visualização.</p>
-      </div>
-    </section>
-
-    <!-- RIGHT COLUMN (7 COLS): COCKPIT CAMERAS, LIVE TELEMETRY, CHARTS & BLACK-BOX LOG -->
-    <section class="lg:col-span-7 flex flex-col gap-3">
-
-      <!-- TOP ROW: ONBOARD CAMERAS + DIGITAL TELEMETRY HUD -->
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-
-        <!-- ONBOARD NADIR CAMERA & RECTIFIED PATCH (5 COLS) -->
-        <div class="md:col-span-5 bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex flex-col justify-between gap-2">
-          <div class="flex items-center justify-between">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Visão Cross-View a Bordo (1 Hz)</h2>
-            <span class="mono text-[11px] text-sky-400" id="lblNccPeak">NCC máx: 0.00</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2.5 my-auto">
-            <div class="flex flex-col items-center bg-slate-950 p-2 rounded-lg border border-amber-500/40">
-              <span class="text-[11px] font-semibold text-amber-300 mb-1">Câmera Nadir (<span id="lblYawDeg">+0°</span>)</span>
-              <canvas id="camCanvas" width="96" height="96" class="w-28 h-28 pixelated rounded border border-slate-800"></canvas>
-              <span class="text-[10px] text-slate-400 mt-1">FOV 60° (346×346 m)</span>
-            </div>
-            <div class="flex flex-col items-center bg-slate-950 p-2 rounded-lg border border-sky-500/40">
-              <span class="text-[11px] font-semibold text-sky-300 mb-1">Patch Retificado (Norte)</span>
-              <canvas id="retCanvas" width="96" height="96" class="w-28 h-28 pixelated rounded border border-slate-800"></canvas>
-              <span class="text-[10px] text-slate-400 mt-1">Casamento FFT no Mapa</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- DIGITAL TELEMETRY & KF6 HUD (7 COLS) -->
-        <div class="md:col-span-7 bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex flex-col justify-between gap-2">
-          <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Telemetria CSBL + KF6 (10 Hz)</span>
-            </div>
-            <span class="mono text-xs font-bold text-sky-400" id="hudTime">t = 000.0 s (Quadro 0)</span>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            <div class="bg-slate-950/90 border border-slate-800/90 rounded-lg p-2">
-              <div class="text-[10px] uppercase text-slate-400">Erro CSBL / MAP</div>
-              <div class="mono text-sm font-bold text-emerald-400 mt-0.5"><span id="hudErrCsbl">--</span> m <span class="text-xs font-normal text-slate-400">/ <span id="hudErrMap">--</span> m</span></div>
-            </div>
-            <div class="bg-slate-950/90 border border-slate-800/90 rounded-lg p-2">
-              <div class="text-[10px] uppercase text-slate-400">Raio Cₖ (Limiar <span id="hudRlim">60</span>m)</div>
-              <div class="mono text-sm font-bold text-purple-400 mt-0.5"><span id="hudRaio">--</span> m <span class="text-[11px] font-normal text-slate-400">(<span id="hudArea">--</span> ha)</span></div>
-            </div>
-            <div class="bg-slate-950/90 border border-slate-800/90 rounded-lg p-2">
-              <div class="text-[10px] uppercase text-slate-400">Hipóteses / Quantil q̂ₖ</div>
-              <div class="mono text-sm font-bold text-amber-300 mt-0.5"><span id="hudNhip">1</span> modo(s) <span class="text-[11px] font-normal text-slate-400">q̂=<span id="hudQhat">0.90</span></span></div>
-            </div>
-            <div class="bg-slate-950/90 border border-slate-800/90 rounded-lg p-2">
-              <div class="text-[10px] uppercase text-slate-400">Coordenada Real</div>
-              <div class="mono text-[11px] font-semibold text-slate-200 mt-0.5" id="hudLatLonReal">-8.75240°, -63.88358°</div>
-            </div>
-            <div class="bg-slate-950/90 border border-slate-800/90 rounded-lg p-2">
-              <div class="text-[10px] uppercase text-slate-400">Coordenada CSBL</div>
-              <div class="mono text-[11px] font-semibold text-sky-300 mt-0.5" id="hudLatLonEst">Aguardando compromisso</div>
-            </div>
-            <div class="bg-slate-950/90 border border-slate-800/90 rounded-lg p-2">
-              <div class="text-[10px] uppercase text-slate-400">1ª Autolocalização / Disp.</div>
-              <div class="mono text-xs font-bold text-emerald-300 mt-0.5"><span id="hudTloc">--</span> <span class="text-[11px] font-normal text-slate-400">(<span id="hudAvail">0%</span>)</span></div>
-            </div>
-          </div>
-
-          <!-- LIVE PARAMETER TUNING SLIDERS -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-slate-800/80 text-[11px]">
-            <div>
-              <div class="flex justify-between text-slate-400"><span>Raio r:</span><span class="mono text-slate-200" id="valR">60 m</span></div>
-              <input id="sliderR" type="range" min="30" max="120" step="5" value="60" class="w-full accent-emerald-500 cursor-pointer" />
-            </div>
-            <div>
-              <div class="flex justify-between text-slate-400"><span>Trava n:</span><span class="mono text-slate-200" id="valN">3 imgs</span></div>
-              <input id="sliderN" type="range" min="1" max="5" step="1" value="3" class="w-full accent-emerald-500 cursor-pointer" />
-            </div>
-            <div>
-              <div class="flex justify-between text-slate-400"><span>Temp τ:</span><span class="mono text-slate-200" id="valTau">0.08</span></div>
-              <input id="sliderTau" type="range" min="0.04" max="0.16" step="0.01" value="0.08" class="w-full accent-sky-500 cursor-pointer" />
-            </div>
-            <div>
-              <div class="flex justify-between text-slate-400"><span>Vel VANT:</span><span class="mono text-slate-200" id="valVel">12 m/s</span></div>
-              <input id="sliderVel" type="range" min="8" max="24" step="2" value="12" class="w-full accent-sky-500 cursor-pointer" />
-            </div>
-          </div>
+        <div class="mt-2 rot">Câmera nadir · recorte retificado</div>
+        <div class="flex gap-2 mt-1 items-end">
+          <canvas id="cvCamera" width="128" height="128" class="px w-32 h-32 bg-black rounded border border-slate-800"></canvas>
+          <canvas id="cvPatch" width="96" height="96" class="px w-24 h-24 bg-black rounded border border-slate-800"></canvas>
         </div>
       </div>
-
-      <!-- MIDDLE ROW: REAL-TIME SYNCHRONIZED CHARTS -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
-          <div class="flex items-center justify-between mb-1">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Raio do Conjunto Conformal ρₖ vs. Limiar r</h3>
-            <span class="text-[11px] text-purple-300 mono">Escala Log (m)</span>
-          </div>
-          <div class="relative h-44">
-            <canvas id="chartRaio"></canvas>
-          </div>
-        </div>
-
-        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
-          <div class="flex items-center justify-between mb-1">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Erro de Posição: CSBL vs. MAP vs. Top-1</h3>
-            <span class="text-[11px] text-emerald-300 mono">Falso Compr. CSBL: <span id="lblFcRate">0.0%</span></span>
-          </div>
-          <div class="relative h-44">
-            <canvas id="chartErro"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <!-- BOTTOM ROW: AUTOLOCALIZATION BLACK-BOX RECORD & EXPORT -->
-      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex flex-col gap-2 flex-1">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Registro de Caixa-Preta e Marcos de Autolocalização</h3>
-            <p class="text-[11px] text-slate-400">Histórico em tempo real de transições de estado, rejeição de ambiguidades e confirmações 3/3</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button id="btnExportJson" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-600/20 text-sky-300 border border-sky-500/40 hover:bg-sky-600/30 transition">
-              ⬇ Exportar JSON
-            </button>
-            <button id="btnExportCsv" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600/30 transition">
-              ⬇ Exportar CSV
-            </button>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto max-h-44 border border-slate-800 rounded-lg bg-slate-950/80">
-          <table class="w-full text-left border-collapse text-[11px]">
-            <thead class="bg-slate-900 text-slate-400 sticky top-0">
-              <tr>
-                <th class="py-1.5 px-2.5 font-semibold">t (s)</th>
-                <th class="py-1.5 px-2.5 font-semibold">Evento / Transição</th>
-                <th class="py-1.5 px-2.5 font-semibold">Raio Cₖ</th>
-                <th class="py-1.5 px-2.5 font-semibold">Hipóteses</th>
-                <th class="py-1.5 px-2.5 font-semibold">Erro CSBL</th>
-                <th class="py-1.5 px-2.5 font-semibold">Erro MAP</th>
-                <th class="py-1.5 px-2.5 font-semibold">Coordenada Estimada</th>
-              </tr>
-            </thead>
-            <tbody id="logTableBody" class="divide-y divide-slate-800/70 mono">
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-    </section>
-  </main>
-
-  <script>
-    // =========================================================================
-    // 1. CONSTANTES GEOGRÁFICAS E TABELA CONFORMAL CALIBRADA (PORTO VELHO, RO)
-    // =========================================================================
-    const LAT0 = -8.7612;
-    const LON0 = -63.9004;
-    const R_TERRA = 6378137.0;
-    const MAP_SIZE_M = 4000.0;
-    const GRID_N = 100;           // 100x100 células no navegador (40 m/célula para 60 fps em tempo real)
-    const CELL_M = MAP_SIZE_M / GRID_N;
-    const TEX_PX = 250;           // 250x250 px (16 m/px no canvas de alta velocidade)
-    const TEX_RES_M = MAP_SIZE_M / TEX_PX;
-
-    const REGIOES_PVH = {
-      "Rio Madeira": [0, 1800, 950, 3900],
-      "Mata Ciliar": [650, 1700, 1400, 2600],
-      "Embratel (Gêmeo A)": [950, 2600, 1550, 3200],
-      "Nova PVH (Gêmeo B)": [1600, 700, 2200, 1300],
-      "IFRO Calama / Shopping": [2350, 1350, 3050, 1950],
-      "Hosp. Base / Industrial": [2600, 2850, 3350, 3500],
-      "Centro / Três Caixas": [350, 150, 950, 650]
-    };
-
-    // Quantis conformais calibrados qhat_porto_velho (estendidos para voos de 300s / 600s / contínuo)
-    const QHAT_PVH = [
-      0.543, 0.965, 0.985, 0.992, 0.995, 0.996, 0.997, 0.997, 0.997, 0.997,
-      0.997, 0.997, 0.997, 0.997, 0.997, 0.996, 0.996, 0.995, 0.995, 0.994,
-      0.997, 0.993, 0.991, 0.988, 0.985, 0.980, 0.975, 0.970, 0.965, 0.960,
-      0.955, 0.950, 0.945, 0.940, 0.936, 0.932, 0.928, 0.925, 0.923, 0.922,
-      0.921, 0.920, 0.918, 0.916, 0.915, 0.914, 0.913, 0.912, 0.911, 0.910
-    ];
-    function getQhat(kImg) {
-      if (kImg < 0) return 0.90;
-      if (kImg < QHAT_PVH.length) return QHAT_PVH[kImg];
-      return 0.908;
-    }
-
-    function xyToLatLon(x, y) {
-      const lat = LAT0 + (y / R_TERRA) * (180 / Math.PI);
-      const lon = LON0 + (x / (R_TERRA * Math.cos(LAT0 * Math.PI / 180))) * (180 / Math.PI);
-      return [lat, lon];
-    }
-
-    // PRNG determinístico Mulberry32 para reprodutibilidade
-    function makeRng(seed) {
-      let a = seed >>> 0;
-      return function() {
-        a |= 0; a = (a + 0x6D2B79F5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
-    }
-    function randn(rng) {
-      const u1 = Math.max(rng(), 1e-12);
-      const u2 = rng();
-      return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
-    }
-
-    // =========================================================================
-    // 2. GERAÇÃO DO MOSAICO DE SATÉLITE DE PORTO VELHO E DESCRITORES DE CÉLULA
-    // =========================================================================
-    const refMap = new Float32Array(TEX_PX * TEX_PX);
-    const camMap = new Float32Array(TEX_PX * TEX_PX);
-    // Descritores multi-escala por célula da grade 100x100 para casamento cross-view em 60 fps
-    const cellDescRef = new Float32Array(GRID_N * GRID_N * 9);
-
-    function buildPortoVelhoMap() {
-      const rng = makeRng(11);
-      // Fundo fractal suave
-      for (let r = 0; r < TEX_PX; r++) {
-        for (let c = 0; c < TEX_PX; c++) {
-          const xm = (c + 0.5) * TEX_RES_M;
-          const ym = (TEX_PX - r - 0.5) * TEX_RES_M;
-          let v = 0.44 + 0.14 * Math.sin(xm / 320.0) * Math.cos(ym / 290.0)
-                      + 0.09 * Math.sin((xm + ym) / 140.0)
-                      + 0.06 * (rng() - 0.5);
-
-          // 1) Rio Madeira a oeste/noroeste
-          const frontRio = 550.0 + 0.22 * ym + 90.0 * Math.sin(ym / 450.0);
-          if (xm < frontRio) {
-            v = 0.11 + 0.02 * (rng() - 0.5);
-          }
-          // 2) Mata Ciliar (baixa textura)
-          else if (xm >= 650 && xm <= 1400 && ym >= 1700 && ym <= 2600) {
-            v = 0.25 + 0.025 * Math.sin(xm / 90.0) * Math.cos(ym / 90.0) + 0.015 * (rng() - 0.5);
-          }
-          refMap[r * TEX_PX + c] = Math.min(1, Math.max(0, v));
-        }
-      }
-
-      // 3) Dois loteamentos gêmeos IDÊNTICOS: Embratel (950, 2600) e Nova PVH (1600, 700)
-      const twinSizePx = Math.round(600.0 / TEX_RES_M);
-      const twinPattern = new Float32Array(twinSizePx * twinSizePx);
-      const rngTwin = makeRng(211);
-      for (let lr = 0; lr < twinSizePx; lr++) {
-        for (let lc = 0; lc < twinSizePx; lc++) {
-          const isStreet = (lr % 5 === 0) || (lc % 5 === 0);
-          let val = isStreet ? 0.24 : (0.56 + 0.22 * (rngTwin() - 0.3));
-          twinPattern[lr * twinSizePx + lc] = Math.min(0.95, Math.max(0.15, val));
-        }
-      }
-      function stampBlock(x0m, y0m, wPx, hPx, pat) {
-        const c0 = Math.round(x0m / TEX_RES_M);
-        const r0 = TEX_PX - Math.round(y0m / TEX_RES_M) - hPx;
-        for (let lr = 0; lr < hPx; lr++) {
-          for (let lc = 0; lc < wPx; lc++) {
-            const rr = r0 + lr, cc = c0 + lc;
-            if (rr >= 0 && rr < TEX_PX && cc >= 0 && cc < TEX_PX) {
-              refMap[rr * TEX_PX + cc] = pat[lr * wPx + lc];
-            }
-          }
-        }
-      }
-      stampBlock(950, 2600, twinSizePx, twinSizePx, twinPattern);
-      stampBlock(1600, 700, twinSizePx, twinSizePx, twinPattern);
-
-      // 4) IFRO Calama / Shopping, Hospital de Base e Centro / Três Caixas (padrões urbanos únicos)
-      function buildUniqueUrban(seedU, wM, hM, brightSpots) {
-        const wP = Math.round(wM / TEX_RES_M);
-        const hP = Math.round(hM / TEX_RES_M);
-        const pat = new Float32Array(wP * hP);
-        const rU = makeRng(seedU);
-        for (let lr = 0; lr < hP; lr++) {
-          for (let lc = 0; lc < wP; lc++) {
-            const street = (lr % 6 === 0) || (lc % 6 === 0);
-            pat[lr * wP + lc] = street ? 0.22 : (0.52 + 0.35 * rU());
-          }
-        }
-        if (brightSpots) {
-          for (const [r1, r2, c1, c2, val] of brightSpots) {
-            for (let lr = r1; lr < Math.min(hP, r2); lr++) {
-              for (let lc = c1; lc < Math.min(wP, c2); lc++) {
-                pat[lr * wP + lc] = val;
-              }
-            }
-          }
-        }
-        return [wP, hP, pat];
-      }
-      const [wIfro, hIfro, patIfro] = buildUniqueUrban(312, 700, 600, [[5, 13, 10, 20, 0.90], [16, 23, 15, 26, 0.82]]);
-      stampBlock(2350, 1350, wIfro, hIfro, patIfro);
-
-      const [wHb, hHb, patHb] = buildUniqueUrban(416, 750, 650, [[9, 18, 12, 24, 0.86]]);
-      stampBlock(2600, 2850, wHb, hHb, patHb);
-
-      const [wCe, hCe, patCe] = buildUniqueUrban(520, 600, 500, [[6, 12, 8, 15, 0.84]]);
-      stampBlock(350, 150, wCe, hCe, patCe);
-
-      // Avenidas principais (Av. Rio Madeira, BR-319 / Jorge Teixeira, Av. Calama, Av. Carlos Gomes)
-      for (let r = 0; r < TEX_PX; r++) {
-        const cAvRio = Math.round(2550 / TEX_RES_M);
-        const cBr319 = Math.round((2200 + (TEX_PX - r) / TEX_PX * 900) / TEX_RES_M);
-        refMap[r * TEX_PX + cAvRio] = 0.82;
-        if (cBr319 >= 0 && cBr319 < TEX_PX) refMap[r * TEX_PX + cBr319] = 0.84;
-      }
-      const rCalama = TEX_PX - Math.round(1630 / TEX_RES_M);
-      const rCarlos = TEX_PX - Math.round(550 / TEX_RES_M);
-      for (let c = Math.round(400 / TEX_RES_M); c < TEX_PX; c++) {
-        refMap[rCalama * TEX_PX + c] = 0.78;
-        refMap[rCarlos * TEX_PX + c] = 0.76;
-      }
-
-      // Aplicar domain gap para a imagem da câmera (outra data/estação)
-      const rngGap = makeRng(99);
-      for (let r = 0; r < TEX_PX; r++) {
-        for (let c = 0; c < TEX_PX; c++) {
-          let v = Math.pow(refMap[r * TEX_PX + c], 1.25);
-          v = 0.5 + (v - 0.5) * 0.82 + 0.05 * ((c / TEX_PX) - (r / TEX_PX)) + 0.02 * randn(rngGap);
-          camMap[r * TEX_PX + c] = Math.min(1, Math.max(0, v));
-        }
-      }
-
-      // Pré-calcular descritores 3x3 da vizinhança de cada célula da grade 100x100
-      for (let gl = 0; gl < GRID_N; gl++) {
-        for (let gc = 0; gc < GRID_N; gc++) {
-          const xm = (gc + 0.5) * CELL_M;
-          const ym = MAP_SIZE_M - (gl + 0.5) * CELL_M;
-          const desc = extractPatchDescriptor(refMap, xm, ym, 0.0);
-          const baseIdx = (gl * GRID_N + gc) * 9;
-          for (let d = 0; d < 9; d++) cellDescRef[baseIdx + d] = desc[d];
-        }
-      }
-    }
-
-    // Extrai descritor 3x3 normalizado (invariante a brilho/contraste, análogo ao NCC sobre o patch de 346m)
-    function extractPatchDescriptor(imgBuf, xm, ym, yawNoiseRad) {
-      const desc = new Float32Array(9);
-      const stepM = 110.0;
-      const cYaw = Math.cos(yawNoiseRad), sYaw = Math.sin(yawNoiseRad);
-      let k = 0, mean = 0, sq = 0;
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          const ox = dx * stepM, oy = dy * stepM;
-          const rx = xm + ox * cYaw - oy * sYaw;
-          const ry = ym + ox * sYaw + oy * cYaw;
-          const col = Math.min(TEX_PX - 1, Math.max(0, Math.round(rx / TEX_RES_M)));
-          const lin = Math.min(TEX_PX - 1, Math.max(0, Math.round(TEX_PX - ry / TEX_RES_M)));
-          // Média local 3x3 px
-          let sumP = 0, cntP = 0;
-          for (let rr = -2; rr <= 2; rr++) {
-            for (let cc = -2; cc <= 2; cc++) {
-              const r2 = Math.min(TEX_PX - 1, Math.max(0, lin + rr));
-              const c2 = Math.min(TEX_PX - 1, Math.max(0, col + cc));
-              sumP += imgBuf[r2 * TEX_PX + c2];
-              cntP++;
-            }
-          }
-          const val = sumP / cntP;
-          desc[k++] = val;
-          mean += val;
-        }
-      }
-      mean /= 9.0;
-      for (let i = 0; i < 9; i++) {
-        desc[i] -= mean;
-        sq += desc[i] * desc[i];
-      }
-      const norm = Math.sqrt(sq) + 1e-4;
-      for (let i = 0; i < 9; i++) desc[i] /= norm;
-      return desc;
-    }
-
-    // =========================================================================
-    // 3. ESTADO DA SIMULAÇÃO E ESTIMADOR CSBL + KF6
-    // =========================================================================
-    const state = {
-      running: false,
-      speed: 1,
-      durationS: 300,
-      scenario: 'urbano',
-      clickMode: 'waypoint', // 'waypoint' | 'teleport'
-      gnssEnabled: false,
-      gnssWindowEnd: 0,
-      rCommit: 60.0,
-      nConsec: 3,
-      tau: 0.08,
-      eps: 0.02,
-      droneSpeed: 12.0,
-
-      // Estado físico do VANT
-      t: 0.0,
-      kStep: 0,
-      kImg: 0,
-      x: 1850.0,
-      y: 980.0,
-      yaw: 0.65,
-      vx: 12.0 * Math.cos(0.65),
-      vy: 12.0 * Math.sin(0.65),
-      omega: 0.0,
-      waypoint: null,
-      odomX: 0.0,
-      odomY: 0.0,
-      odomScale: 1.015,
-
-      // Estado do Estimador CSBL
-      belief: new Float64Array(GRID_N * GRID_N),
-      conformalMask: new Uint8Array(GRID_N * GRID_N),
-      estado: 'PROCURANDO',
-      seguidas: 0,
-      raio: 3364.5,
-      area: 16000000,
-      qhat: 0.543,
-      scoreMax: 0.0,
-      hipoteses: [],
-      mapX: 2000.0,
-      mapY: 2000.0,
-      estX: 2000.0,
-      estY: 2000.0,
-      top1X: 2000.0,
-      top1Y: 2000.0,
-      lastOdomX: 0.0,
-      lastOdomY: 0.0,
-
-      // Filtro de Kalman 6 Estados (px, py, vx, vy, bx, by)
-      kfActive: false,
-      kfX: 0.0,
-      kfY: 0.0,
-      kfVx: 0.0,
-      kfVy: 0.0,
-      kfBx: 0.0,
-      kfBy: 0.0,
-      kfSigmaP: 2000.0,
-
-      // Histórico para gráficos e caixa-preta
-      pathReal: [],
-      pathEst: [],
-      histT: [],
-      histRaio: [],
-      histErrCsbl: [],
-      histErrMap: [],
-      histErrTop1: [],
-      transitions: [],
-      marcoAutoloc: null,
-      tLoc: null,
-      committedCount: 0,
-      falseCommitCount: 0,
-      totalImages: 0,
-      prevEstado: null
-    };
-
-    let rngSim = makeRng(43);
-
-    function resetUniformBelief() {
-      const u = 1.0 / (GRID_N * GRID_N);
-      state.belief.fill(u);
-      state.conformalMask.fill(1);
-      state.kfActive = false;
-      state.seguidas = 0;
-      state.kImg = 0;
-      state.estado = 'PROCURANDO';
-    }
-
-    function setGaussianBelief(cx, cy, sigmaM) {
-      let sum = 0;
-      const twoSig2 = 2.0 * sigmaM * sigmaM;
-      for (let gl = 0; gl < GRID_N; gl++) {
-        const ym = MAP_SIZE_M - (gl + 0.5) * CELL_M;
-        for (let gc = 0; gc < GRID_N; gc++) {
-          const xm = (gc + 0.5) * CELL_M;
-          const d2 = (xm - cx) * (xm - cx) + (ym - cy) * (ym - cy);
-          const v = Math.exp(-d2 / twoSig2) + 1e-30;
-          state.belief[gl * GRID_N + gc] = v;
-          sum += v;
-        }
-      }
-      for (let i = 0; i < state.belief.length; i++) state.belief[i] /= sum;
-    }
-
-    function initScenario(scen) {
-      state.scenario = scen;
-      state.t = 0.0;
-      state.kStep = 0;
-      state.kImg = 0;
-      state.omega = 0.0;
-      state.waypoint = null;
-      state.pathReal = [];
-      state.pathEst = [];
-      state.histT = [];
-      state.histRaio = [];
-      state.histErrCsbl = [];
-      state.histErrMap = [];
-      state.histErrTop1 = [];
-      state.transitions = [];
-      state.marcoAutoloc = null;
-      state.tLoc = null;
-      state.committedCount = 0;
-      state.falseCommitCount = 0;
-      state.totalImages = 0;
-      state.prevEstado = null;
-
-      if (scen === 'urbano') {
-        rngSim = makeRng(43);
-        state.x = 1850.0; state.y = 980.0; state.yaw = 0.65;
-        state.gnssEnabled = false; state.gnssWindowEnd = 0;
-      } else if (scen === 'fluvial') {
-        rngSim = makeRng(21);
-        state.x = 520.0; state.y = 2250.0; state.yaw = -0.22;
-        state.gnssEnabled = false; state.gnssWindowEnd = 0;
-      } else if (scen === 'gnss15') {
-        rngSim = makeRng(21);
-        state.x = 520.0; state.y = 2250.0; state.yaw = -0.22;
-        state.gnssEnabled = true; state.gnssWindowEnd = 15.0;
-      } else {
-        rngSim = makeRng(77);
-        state.x = 700.0; state.y = 600.0; state.yaw = 0.55;
-        state.gnssEnabled = false; state.gnssWindowEnd = 0;
-      }
-
-      state.vx = state.droneSpeed * Math.cos(state.yaw);
-      state.vy = state.droneSpeed * Math.sin(state.yaw);
-      state.odomX = 0.0; state.odomY = 0.0;
-      state.lastOdomX = 0.0; state.lastOdomY = 0.0;
-
-      resetUniformBelief();
-      updateGnssButtonUI();
-      clearCharts();
-      document.getElementById('logTableBody').innerHTML = '';
-
-      // Executar o primeiro segundo (t = 1.0 s) para já exibir dados reais na tela ao abrir
-      for (let i = 0; i < 10; i++) stepPhysicsAndEstimator();
-      renderAll();
-    }
-
-    // =========================================================================
-    // 4. PASSO FÍSICO (10 Hz) E ATUALIZAÇÃO BAYESIANA + CONFORMAL (1 Hz)
-    // =========================================================================
-    function stepPhysicsAndEstimator() {
-      const dt = 0.1;
-      // Verificar janela automática de GNSS (Cenário 3)
-      if (state.gnssWindowEnd > 0 && state.t >= state.gnssWindowEnd && state.gnssEnabled) {
-        state.gnssEnabled = false;
-        updateGnssButtonUI();
-        showToast('Sinal GNSS interrompido aos 15,0 s sobre a Mata Ciliar!', 'amber');
-      }
-
-      // Controle de rumo (Waypoint ou passeio suave evitando bordas)
-      if (state.waypoint) {
-        const dxw = state.waypoint.x - state.x;
-        const dyw = state.waypoint.y - state.y;
-        const distW = Math.hypot(dxw, dyw);
-        if (distW < 60.0) {
-          showToast(`Waypoint alcançado em (${ state.waypoint.lat.toFixed(4) }°, ${ state.waypoint.lon.toFixed(4) }°)`, 'emerald');
-          state.waypoint = null;
-        } else {
-          const targetYaw = Math.atan2(dyw, dxw);
-          const errYaw = ((targetYaw - state.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
-          state.omega = Math.max(-0.22, Math.min(0.22, 1.2 * errYaw));
-        }
-      } else {
-        state.omega = Math.max(-0.06, Math.min(0.06, state.omega + 0.01 * randn(rngSim)));
-        const margin = 420.0;
-        const distBorder = Math.min(state.x, state.y, MAP_SIZE_M - state.x, MAP_SIZE_M - state.y);
-        if (distBorder < margin) {
-          const targetYaw = Math.atan2(MAP_SIZE_M / 2 - state.y, MAP_SIZE_M / 2 - state.x);
-          const errYaw = ((targetYaw - state.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
-          state.omega = Math.max(-0.16, Math.min(0.16, 0.85 * errYaw));
-        }
-      }
-
-      const yawNew = state.yaw + state.omega * dt;
-      const vxTarget = state.droneSpeed * Math.cos(yawNew);
-      const vyTarget = state.droneSpeed * Math.sin(yawNew);
-      const axTrue = (vxTarget - state.vx) / dt;
-      const ayTrue = (vyTarget - state.vy) / dt;
-
-      const dx = state.vx * dt + 0.5 * axTrue * dt * dt;
-      const dy = state.vy * dt + 0.5 * ayTrue * dt * dt;
-      state.x = Math.max(80, Math.min(MAP_SIZE_M - 80, state.x + dx));
-      state.y = Math.max(80, Math.min(MAP_SIZE_M - 80, state.y + dy));
-      state.vx = vxTarget;
-      state.vy = vyTarget;
-      state.yaw = yawNew;
-      state.t = Math.round((state.t + dt) * 10) / 10;
-      state.kStep++;
-
-      // Leituras IMU (com viés [0.03, -0.02] + ruído) e VIO
-      const imuAx = axTrue + 0.03 + 0.05 * randn(rngSim);
-      const imuAy = ayTrue - 0.02 + 0.05 * randn(rngSim);
-      const dStep = Math.hypot(dx, dy);
-      state.odomX += state.odomScale * dx + (0.02 * dStep + 0.001) * randn(rngSim);
-      state.odomY += state.odomScale * dy + (0.02 * dStep + 0.001) * randn(rngSim);
-
-      // Predição KF6 a 10 Hz
-      if (state.kfActive) {
-        const axCorr = imuAx - state.kfBx;
-        const ayCorr = imuAy - state.kfBy;
-        state.kfX += state.kfVx * dt + 0.5 * axCorr * dt * dt;
-        state.kfY += state.kfVy * dt + 0.5 * ayCorr * dt * dt;
-        state.kfVx += axCorr * dt;
-        state.kfVy += ayCorr * dt;
-        state.kfSigmaP = Math.hypot(state.kfSigmaP, 0.18);
-      }
-
-      // Se GNSS ativo, atualiza KF6 e ancora a grade
-      if (state.gnssEnabled) {
-        const gx = state.x + 2.0 * randn(rngSim);
-        const gy = state.y + 2.0 * randn(rngSim);
-        setGaussianBelief(gx, gy, 35.0);
-        state.kfActive = true;
-        state.kfX = gx; state.kfY = gy;
-        state.kfVx = state.vx; state.kfVy = state.vy;
-        state.kfBx = 0.03; state.kfBy = -0.02;
-        state.kfSigmaP = 2.5;
-        state.estado = 'GNSS';
-        state.kImg = 0;
-      }
-
-      // A cada 10 passos (1,0 s): Atualização por Imagem de Câmera Nadir
-      if (state.kStep % 10 === 0) {
-        processCameraFrame();
-      }
-    }
-
-    function injectSingleGnssFix() {
-      const gx = state.x + 2.0 * randn(rngSim);
-      const gy = state.y + 2.0 * randn(rngSim);
-      setGaussianBelief(gx, gy, 35.0);
-      state.kfActive = true;
-      state.kfX = gx; state.kfY = gy;
-      state.kfVx = state.vx; state.kfVy = state.vy;
-      state.kfBx = 0.03; state.kfBy = -0.02;
-      state.kfSigmaP = 3.0;
-      state.seguidas = state.nConsec;
-      state.estado = 'LOCALIZADO';
-      logTransitionEvent('PULSO_GNSS');
-      showToast('Pulso GNSS injetado: crença ancorada na posição real!', 'sky');
-      renderAll();
-    }
-
-    function processCameraFrame() {
-      const dOdomX = state.odomX - state.lastOdomX;
-      const dOdomY = state.odomY - state.lastOdomY;
-      state.lastOdomX = state.odomX;
-      state.lastOdomY = state.odomY;
-
-      // 1) Predição da Crença na Grade pelo deslocamento VIO + borramento gaussiano
-      if (state.kImg > 0) {
-        const shiftCol = dOdomX / CELL_M;
-        const shiftLin = -dOdomY / CELL_M;
-        const shifted = new Float64Array(GRID_N * GRID_N);
-        for (let gl = 0; gl < GRID_N; gl++) {
-          for (let gc = 0; gc < GRID_N; gc++) {
-            const srcL = Math.round(gl - shiftLin);
-            const srcC = Math.round(gc - shiftCol);
-            if (srcL >= 0 && srcL < GRID_N && srcC >= 0 && srcC < GRID_N) {
-              shifted[gl * GRID_N + gc] = state.belief[srcL * GRID_N + srcC];
-            }
-          }
-        }
-        // Difusão 3x3 + piso
-        const blurred = new Float64Array(GRID_N * GRID_N);
-        let maxB = 0;
-        for (let gl = 0; gl < GRID_N; gl++) {
-          for (let gc = 0; gc < GRID_N; gc++) {
-            let acc = 0, wSum = 0;
-            for (let dl = -1; dl <= 1; dl++) {
-              for (let dc = -1; dc <= 1; dc++) {
-                const nl = gl + dl, nc = gc + dc;
-                if (nl >= 0 && nl < GRID_N && nc >= 0 && nc < GRID_N) {
-                  const w = (dl === 0 && dc === 0) ? 0.44 : 0.07;
-                  acc += w * shifted[nl * GRID_N + nc];
-                  wSum += w;
-                }
-              }
-            }
-            const val = acc / wSum;
-            blurred[gl * GRID_N + gc] = val;
-            if (val > maxB) maxB = val;
-          }
-        }
-        let sumB = 0;
-        const floor = 1e-10 * maxB + 1e-30;
-        for (let i = 0; i < blurred.length; i++) {
-          blurred[i] += floor;
-          sumB += blurred[i];
-        }
-        for (let i = 0; i < blurred.length; i++) state.belief[i] = blurred[i] / sumB;
-      }
-
-      // 2) Verossimilhança Cross-View NCC sobre o Mapa de Porto Velho
-      const yawErr = (2.0 * Math.PI / 180.0) * randn(rngSim);
-      const camDesc = extractPatchDescriptor(camMap, state.x, state.y, yawErr);
-
-      // Verificar se o drone está sobre região sem textura (Rio Madeira ou Mata Ciliar interna)
-      const frontRio = 550.0 + 0.22 * state.y + 90.0 * Math.sin(state.y / 450.0);
-      const inRiver = state.x < frontRio;
-      const inForest = (state.x >= 650 && state.x <= 1400 && state.y >= 1785 && state.y <= 2600);
-      const lowTexture = inRiver || inForest;
-
-      const scores = new Float32Array(GRID_N * GRID_N);
-      let sMax = -1e9, top1Idx = 0;
-      for (let i = 0; i < GRID_N * GRID_N; i++) {
-        let dot = 0;
-        const base = i * 9;
-        for (let d = 0; d < 9; d++) dot += camDesc[d] * cellDescRef[base + d];
-        if (lowTexture) {
-          dot = 0.28 * dot + 0.14 * randn(rngSim);
-        } else {
-          dot += 0.03 * randn(rngSim);
-        }
-        scores[i] = dot;
-        if (dot > sMax) { sMax = dot; top1Idx = i; }
-      }
-      state.scoreMax = Math.max(0, Math.min(0.99, (sMax + 1) / 2));
-      const top1L = Math.floor(top1Idx / GRID_N), top1C = top1Idx % GRID_N;
-      state.top1X = (top1C + 0.5) * CELL_M;
-      state.top1Y = MAP_SIZE_M - (top1L + 0.5) * CELL_M;
-
-      // 3) Atualização Bayesiana
-      let sumPost = 0;
-      for (let i = 0; i < GRID_N * GRID_N; i++) {
-        const lik = state.eps + Math.exp((scores[i] - sMax) / state.tau);
-        state.belief[i] *= lik;
-        sumPost += state.belief[i];
-      }
-      let mapIdx = 0, maxPost = -1;
-      for (let i = 0; i < GRID_N * GRID_N; i++) {
-        state.belief[i] /= sumPost;
-        if (state.belief[i] > maxPost) { maxPost = state.belief[i]; mapIdx = i; }
-      }
-      const mapL = Math.floor(mapIdx / GRID_N), mapC = mapIdx % GRID_N;
-      state.mapX = (mapC + 0.5) * CELL_M;
-      state.mapY = MAP_SIZE_M - (mapL + 0.5) * CELL_M;
-
-      // 4) Conjunto Conformal C_k = HPD(qhat_k)
-      const q = getQhat(state.kImg);
-      state.qhat = q;
-      const indices = Array.from({ length: GRID_N * GRID_N }, (_, i) => i);
-      indices.sort((a, b) => state.belief[b] - state.belief[a]);
-
-      state.conformalMask.fill(0);
-      let cumMass = 0, cellCount = 0, maxDistCells = 0;
-      for (let i = 0; i < indices.length; i++) {
-        const idx = indices[i];
-        state.conformalMask[idx] = 1;
-        cumMass += state.belief[idx];
-        cellCount++;
-        const l = Math.floor(idx / GRID_N), c = idx % GRID_N;
-        const dc = Math.hypot(l - mapL, c - mapC);
-        if (dc > maxDistCells) maxDistCells = dc;
-        if (cumMass >= q) break;
-      }
-      state.raio = maxDistCells * CELL_M + CELL_M * 0.5;
-      state.area = cellCount * CELL_M * CELL_M;
-
-      // Agrupar hipóteses principais (modos separados por > 350 m)
-      const modes = [];
-      for (let i = 0; i < Math.min(cellCount, 60); i++) {
-        const idx = indices[i];
-        const l = Math.floor(idx / GRID_N), c = idx % GRID_N;
-        const mx = (c + 0.5) * CELL_M, my = MAP_SIZE_M - (l + 0.5) * CELL_M;
-        const pMass = state.belief[idx];
-        let merged = false;
-        for (const m of modes) {
-          if (Math.hypot(mx - m.x, my - m.y) < 420.0) {
-            m.x = (m.x * m.mass + mx * pMass) / (m.mass + pMass);
-            m.y = (m.y * m.mass + my * pMass) / (m.mass + pMass);
-            m.mass += pMass;
-            merged = true;
-            break;
-          }
-        }
-        if (!merged && modes.length < 4) {
-          modes.push({ mass: pMass, x: mx, y: my });
-        }
-      }
-      const normM = modes.reduce((acc, m) => acc + m.mass, 0) || 1;
-      state.hipoteses = modes
-        .map(m => [m.mass / normM, m.x, m.y])
-        .filter((h, idx) => idx === 0 || h[0] >= 0.08);
-
-      // 5) Máquina de Decisão CSBL + Filtro de Kalman KF6
-      if (state.gnssEnabled) {
-        state.estado = 'GNSS';
-        state.estX = state.kfX;
-        state.estY = state.kfY;
-      } else {
-        if (state.raio <= state.rCommit) {
-          state.seguidas++;
-        } else {
-          state.seguidas = 0;
-        }
-        const precisa = state.kfActive ? 1 : state.nConsec;
-        const compromisso = state.seguidas >= precisa;
-
-        if (compromisso) {
-          if (!state.kfActive || Math.hypot(state.kfX - state.mapX, state.kfY - state.mapY) > 3.0 * state.rCommit) {
-            state.kfActive = true;
-            state.kfX = state.mapX;
-            state.kfY = state.mapY;
-            state.kfVx = dOdomX;
-            state.kfVy = dOdomY;
-            state.kfBx = 0.03;
-            state.kfBy = -0.02;
-            state.kfSigmaP = Math.max(state.raio * 0.5, CELL_M);
-          } else {
-            // Atualização Kalman com gating qui-quadrado
-            const innovX = state.mapX - state.kfX;
-            const innovY = state.mapY - state.kfY;
-            const rVar = Math.pow(Math.max(state.raio * 0.45, 12.0), 2);
-            const pVar = state.kfSigmaP * state.kfSigmaP;
-            const sVar = pVar + rVar;
-            const d2Mahal = (innovX * innovX + innovY * innovY) / sVar;
-            if (d2Mahal <= 9.21) {
-              const kGain = pVar / sVar;
-              state.kfX += kGain * innovX;
-              state.kfY += kGain * innovY;
-              state.kfVx = 0.7 * state.kfVx + 0.3 * dOdomX;
-              state.kfVy = 0.7 * state.kfVy + 0.3 * dOdomY;
-              state.kfSigmaP = Math.sqrt((1.0 - kGain) * pVar);
-            }
-          }
-          state.estado = 'LOCALIZADO';
-          state.estX = state.kfX;
-          state.estY = state.kfY;
-        } else if (state.kfActive && state.hipoteses.length < 2) {
-          state.estado = 'RASTREANDO';
-          // Correção suave via deslocamento VIO + mapa se raio moderado
-          state.kfX = 0.85 * state.kfX + 0.15 * state.mapX;
-          state.kfY = 0.85 * state.kfY + 0.15 * state.mapY;
-          state.estX = state.kfX;
-          state.estY = state.kfY;
-        } else {
-          state.estado = state.hipoteses.length >= 2 ? 'AMBIGUO' : 'PROCURANDO';
-          state.estX = state.mapX;
-          state.estY = state.mapY;
-        }
-      }
-
-      state.kImg++;
-      state.totalImages++;
-
-      const errCsbl = Math.hypot(state.estX - state.x, state.estY - state.y);
-      const errMap = Math.hypot(state.mapX - state.x, state.mapY - state.y);
-      const errTop1 = Math.hypot(state.top1X - state.x, state.top1Y - state.y);
-
-      const isComm = ['LOCALIZADO', 'RASTREANDO', 'GNSS'].includes(state.estado);
-      if (isComm) {
-        state.committedCount++;
-        if (errCsbl > state.rCommit) state.falseCommitCount++;
-      }
-
-      // Registrar primeira autolocalização
-      if (state.tLoc === null && state.estado === 'LOCALIZADO' && errCsbl <= state.rCommit) {
-        state.tLoc = state.t;
-        const [latE, lonE] = xyToLatLon(state.estX, state.estY);
-        state.marcoAutoloc = {
-          t_loc_s: state.t,
-          k_img: state.kImg,
-          lat_est: Number(latE.toFixed(6)),
-          lon_est: Number(lonE.toFixed(6)),
-          erro_m: Number(errCsbl.toFixed(2)),
-          raio_m: Number(state.raio.toFixed(1))
-        };
-        showToast(`AUTOLOCALIZADO em t = ${ state.t.toFixed(0) } s! Lat ${ latE.toFixed(5) }°, Lon ${ lonE.toFixed(5) }° (erro ${ errCsbl.toFixed(1) } m)`, 'emerald');
-      }
-
-      // Registrar transição de estado na tabela de caixa-preta
-      if (state.estado !== state.prevEstado) {
-        logTransitionEvent(state.prevEstado ? `${ state.prevEstado } → ${ state.estado }` : `INÍCIO (${ state.estado })`);
-        state.prevEstado = state.estado;
-      }
-
-      // Guardar histórico para gráficos e trilhas
-      state.pathReal.push([state.x, state.y]);
-      if (isComm) state.pathEst.push([state.estX, state.estY]);
-      state.histT.push(state.t);
-      state.histRaio.push(Number(state.raio.toFixed(1)));
-      state.histErrCsbl.push(Number(errCsbl.toFixed(2)));
-      state.histErrMap.push(Number(errMap.toFixed(2)));
-      state.histErrTop1.push(Number(errTop1.toFixed(2)));
-
-      updateCharts();
-    }
-
-    // =========================================================================
-    // 5. RENDERIZAÇÃO VISUAL (MAPA TÁTICO, CÂMERA NADIR, PATCH E HUD)
-    // =========================================================================
-    const mapCanvas = document.getElementById('mapCanvas');
-    const mapCtx = mapCanvas.getContext('2d');
-    const camCanvas = document.getElementById('camCanvas');
-    const camCtx = camCanvas.getContext('2d');
-    const retCanvas = document.getElementById('retCanvas');
-    const retCtx = retCanvas.getContext('2d');
-
-    const STATE_COLORS = {
-      PROCURANDO: '#94a3b8',
-      AMBIGUO: '#f59e0b',
-      LOCALIZADO: '#10b981',
-      RASTREANDO: '#3b82f6',
-      GNSS: '#a855f7'
-    };
-
-    function renderMapCanvas() {
-      const W = mapCanvas.width, H = mapCanvas.height;
-      const imgData = mapCtx.createImageData(W, H);
-      const data = imgData.data;
-      const showBelief = document.getElementById('chkShowBelief').checked;
-
-      let maxB = 1e-12;
-      for (let i = 0; i < state.belief.length; i++) {
-        if (state.belief[i] > maxB) maxB = state.belief[i];
-      }
-
-      for (let py = 0; py < H; py++) {
-        const tr = Math.floor((py / H) * TEX_PX);
-        const gl = Math.floor((py / H) * GRID_N);
-        for (let px = 0; px < W; px++) {
-          const tc = Math.floor((px / W) * TEX_PX);
-          const gc = Math.floor((px / W) * GRID_N);
-          const gray = refMap[tr * TEX_PX + tc];
-          let r = gray * 215, g = gray * 220, b = gray * 230;
-
-          if (showBelief) {
-            const bVal = state.belief[gl * GRID_N + gc];
-            const logB = Math.log10(bVal / maxB + 1e-9);
-            if (logB > -2.8) {
-              const u = Math.min(1, Math.max(0, (logB + 2.8) / 2.8));
-              // Paleta magma sobreposta ao satélite
-              const mr = 255 * Math.pow(u, 0.7);
-              const mg = 140 * Math.pow(u, 1.6);
-              const mb = 220 * (1 - u) * u * 2.2;
-              const alpha = 0.58 * u;
-              r = r * (1 - alpha) + mr * alpha;
-              g = g * (1 - alpha) + mg * alpha;
-              b = b * (1 - alpha) + mb * alpha;
-            }
-          }
-          const pIdx = (py * W + px) * 4;
-          data[pIdx] = r;
-          data[pIdx + 1] = g;
-          data[pIdx + 2] = b;
-          data[pIdx + 3] = 255;
-        }
-      }
-      mapCtx.putImageData(imgData, 0, 0);
-
-      // Contorno ciano do Conjunto Conformal C_k
-      if (document.getElementById('chkShowConformal').checked) {
-        mapCtx.strokeStyle = '#00f5d4';
-        mapCtx.lineWidth = 1.6;
-        const cellW = W / GRID_N, cellH = H / GRID_N;
-        mapCtx.beginPath();
-        for (let gl = 0; gl < GRID_N; gl++) {
-          for (let gc = 0; gc < GRID_N; gc++) {
-            if (!state.conformalMask[gl * GRID_N + gc]) continue;
-            const x0 = gc * cellW, y0 = gl * cellH;
-            if (gl === 0 || !state.conformalMask[(gl - 1) * GRID_N + gc]) {
-              mapCtx.moveTo(x0, y0); mapCtx.lineTo(x0 + cellW, y0);
-            }
-            if (gl === GRID_N - 1 || !state.conformalMask[(gl + 1) * GRID_N + gc]) {
-              mapCtx.moveTo(x0, y0 + cellH); mapCtx.lineTo(x0 + cellW, y0 + cellH);
-            }
-            if (gc === 0 || !state.conformalMask[gl * GRID_N + (gc - 1)]) {
-              mapCtx.moveTo(x0, y0); mapCtx.lineTo(x0, y0 + cellH);
-            }
-            if (gc === GRID_N - 1 || !state.conformalMask[gl * GRID_N + (gc + 1)]) {
-              mapCtx.moveTo(x0 + cellW, y0); mapCtx.lineTo(x0 + cellW, y0 + cellH);
-            }
-          }
-        }
-        mapCtx.stroke();
-      }
-
-      // Regiões nomeadas de Porto Velho
-      if (document.getElementById('chkShowLabels').checked) {
-        mapCtx.save();
-        mapCtx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
-        mapCtx.setLineDash([3, 3]);
-        mapCtx.lineWidth = 1;
-        mapCtx.font = 'bold 10px Inter, sans-serif';
-        mapCtx.fillStyle = 'rgba(248, 250, 252, 0.9)';
-        for (const [nome, [x0, y0, x1, y1]] of Object.entries(REGIOES_PVH)) {
-          const px0 = (x0 / MAP_SIZE_M) * W;
-          const py0 = ((MAP_SIZE_M - y1) / MAP_SIZE_M) * H;
-          const pw = ((x1 - x0) / MAP_SIZE_M) * W;
-          const ph = ((y1 - y0) / MAP_SIZE_M) * H;
-          mapCtx.strokeRect(px0, py0, pw, ph);
-          mapCtx.fillText(nome, px0 + 4, py0 + 12);
-        }
-        mapCtx.restore();
-      }
-
-      // Waypoint ativo
-      if (state.waypoint) {
-        const wpx = (state.waypoint.x / MAP_SIZE_M) * W;
-        const wpy = ((MAP_SIZE_M - state.waypoint.y) / MAP_SIZE_M) * H;
-        mapCtx.save();
-        mapCtx.strokeStyle = '#38bdf8';
-        mapCtx.lineWidth = 2;
-        mapCtx.beginPath();
-        mapCtx.arc(wpx, wpy, 8, 0, Math.PI * 2);
-        mapCtx.stroke();
-        mapCtx.beginPath();
-        mapCtx.moveTo(wpx - 12, wpy); mapCtx.lineTo(wpx + 12, wpy);
-        mapCtx.moveTo(wpx, wpy - 12); mapCtx.lineTo(wpx, wpy + 12);
-        mapCtx.stroke();
-        mapCtx.restore();
-      }
-
-      // Trajetória Real (branca)
-      if (state.pathReal.length > 1) {
-        mapCtx.save();
-        mapCtx.strokeStyle = '#ffffff';
-        mapCtx.lineWidth = 2.0;
-        mapCtx.beginPath();
-        for (let i = 0; i < state.pathReal.length; i++) {
-          const px = (state.pathReal[i][0] / MAP_SIZE_M) * W;
-          const py = ((MAP_SIZE_M - state.pathReal[i][1]) / MAP_SIZE_M) * H;
-          if (i === 0) mapCtx.moveTo(px, py); else mapCtx.lineTo(px, py);
-        }
-        mapCtx.stroke();
-        mapCtx.restore();
-      }
-
-      // Trajetória CSBL (verde-esmeralda)
-      if (state.pathEst.length > 1) {
-        mapCtx.save();
-        mapCtx.strokeStyle = '#10b981';
-        mapCtx.lineWidth = 2.2;
-        mapCtx.beginPath();
-        for (let i = 0; i < state.pathEst.length; i++) {
-          const px = (state.pathEst[i][0] / MAP_SIZE_M) * W;
-          const py = ((MAP_SIZE_M - state.pathEst[i][1]) / MAP_SIZE_M) * H;
-          if (i === 0) mapCtx.moveTo(px, py); else mapCtx.lineTo(px, py);
-        }
-        mapCtx.stroke();
-        mapCtx.restore();
-      }
-
-      // Rótulos das hipóteses H1, H2
-      state.hipoteses.slice(0, 3).forEach((h, idx) => {
-        const [mass, hx, hy] = h;
-        const px = (hx / MAP_SIZE_M) * W;
-        const py = ((MAP_SIZE_M - hy) / MAP_SIZE_M) * H;
-        mapCtx.save();
-        mapCtx.strokeStyle = STATE_COLORS[state.estado] || '#f59e0b';
-        mapCtx.lineWidth = 2;
-        mapCtx.beginPath();
-        mapCtx.arc(px, py, 9 + 14 * Math.sqrt(mass), 0, Math.PI * 2);
-        mapCtx.stroke();
-        mapCtx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-        mapCtx.fillRect(px + 8, py - 16, 54, 16);
-        mapCtx.fillStyle = '#f8fafc';
-        mapCtx.font = 'bold 10px JetBrains Mono, monospace';
-        mapCtx.fillText(`H${ idx + 1 }:${ Math.round(mass * 100) }%`, px + 11, py - 4);
-        mapCtx.restore();
-      });
-
-      // Marcador de pico MAP falso quando erro > 60 m
-      const errMap = Math.hypot(state.mapX - state.x, state.mapY - state.y);
-      if (errMap > 60.0) {
-        const mpx = (state.mapX / MAP_SIZE_M) * W;
-        const mpy = ((MAP_SIZE_M - state.mapY) / MAP_SIZE_M) * H;
-        mapCtx.save();
-        mapCtx.fillStyle = '#ef4444';
-        mapCtx.strokeStyle = '#ffffff';
-        mapCtx.lineWidth = 1.2;
-        mapCtx.beginPath();
-        mapCtx.moveTo(mpx, mpy - 7);
-        mapCtx.lineTo(mpx - 6, mpy + 6);
-        mapCtx.lineTo(mpx + 6, mpy + 6);
-        mapCtx.closePath();
-        mapCtx.fill();
-        mapCtx.stroke();
-        mapCtx.restore();
-      }
-
-      // Footprint da câmera nadir (346m x 346m rotacionado pelo yaw)
-      const pxDrone = (state.x / MAP_SIZE_M) * W;
-      const pyDrone = ((MAP_SIZE_M - state.y) / MAP_SIZE_M) * H;
-      const halfFp = (173.0 / MAP_SIZE_M) * W;
-      mapCtx.save();
-      mapCtx.translate(pxDrone, pyDrone);
-      mapCtx.rotate(-state.yaw);
-      mapCtx.strokeStyle = '#fde047';
-      mapCtx.setLineDash([4, 3]);
-      mapCtx.lineWidth = 1.4;
-      mapCtx.strokeRect(-halfFp, -halfFp, halfFp * 2, halfFp * 2);
-      mapCtx.restore();
-
-      // Drone Real (círculo branco com seta de proa)
-      mapCtx.save();
-      mapCtx.fillStyle = '#ffffff';
-      mapCtx.strokeStyle = '#090d16';
-      mapCtx.lineWidth = 2;
-      mapCtx.beginPath();
-      mapCtx.arc(pxDrone, pyDrone, 5.5, 0, Math.PI * 2);
-      mapCtx.fill();
-      mapCtx.stroke();
-      mapCtx.restore();
-
-      // Estimativa CSBL (X colorido quando comprometido)
-      if (['LOCALIZADO', 'RASTREANDO', 'GNSS'].includes(state.estado)) {
-        const ex = (state.estX / MAP_SIZE_M) * W;
-        const ey = ((MAP_SIZE_M - state.estY) / MAP_SIZE_M) * H;
-        mapCtx.save();
-        mapCtx.strokeStyle = STATE_COLORS[state.estado];
-        mapCtx.lineWidth = 2.8;
-        mapCtx.beginPath();
-        mapCtx.moveTo(ex - 6, ey - 6); mapCtx.lineTo(ex + 6, ey + 6);
-        mapCtx.moveTo(ex - 6, ey + 6); mapCtx.lineTo(ex + 6, ey - 6);
-        mapCtx.stroke();
-        mapCtx.restore();
-      }
-    }
-
-    function renderCameraCanvases() {
-      const CW = camCanvas.width, CH = camCanvas.height;
-      const camImg = camCtx.createImageData(CW, CH);
-      const retImg = retCtx.createImageData(CW, CH);
-      const halfM = 173.0;
-      const cYaw = Math.cos(state.yaw), sYaw = Math.sin(state.yaw);
-
-      for (let py = 0; py < CH; py++) {
-        const uy = ((0.5 - py / CH) * 2.0) * halfM;
-        for (let px = 0; px < CW; px++) {
-          const ux = ((px / CW - 0.5) * 2.0) * halfM;
-          // 1) Câmera nadir rotacionada pelo yaw da aeronave
-          const wxRot = state.x + ux * cYaw - uy * sYaw;
-          const wyRot = state.y + ux * sYaw + uy * cYaw;
-          const tcRot = Math.min(TEX_PX - 1, Math.max(0, Math.round(wxRot / TEX_RES_M)));
-          const trRot = Math.min(TEX_PX - 1, Math.max(0, Math.round(TEX_PX - wyRot / TEX_RES_M)));
-          const vCam = Math.round(camMap[trRot * TEX_PX + tcRot] * 255);
-
-          // 2) Patch retificado alinhado ao Norte
-          const wxN = state.x + ux;
-          const wyN = state.y + uy;
-          const tcN = Math.min(TEX_PX - 1, Math.max(0, Math.round(wxN / TEX_RES_M)));
-          const trN = Math.min(TEX_PX - 1, Math.max(0, Math.round(TEX_PX - wyN / TEX_RES_M)));
-          const vRet = Math.round(camMap[trN * TEX_PX + tcN] * 255);
-
-          const idx = (py * CW + px) * 4;
-          camImg.data[idx] = vCam; camImg.data[idx + 1] = vCam; camImg.data[idx + 2] = vCam; camImg.data[idx + 3] = 255;
-          retImg.data[idx] = vRet; retImg.data[idx + 1] = vRet; retImg.data[idx + 2] = vRet; retImg.data[idx + 3] = 255;
-        }
-      }
-      camCtx.putImageData(camImg, 0, 0);
-      retCtx.putImageData(retImg, 0, 0);
-    }
-
-    function renderTelemetryHUD() {
-      const errCsbl = Math.hypot(state.estX - state.x, state.estY - state.y);
-      const errMap = Math.hypot(state.mapX - state.x, state.mapY - state.y);
-      const [latR, lonR] = xyToLatLon(state.x, state.y);
-      const [latE, lonE] = xyToLatLon(state.estX, state.estY);
-
-      document.getElementById('hudTime').textContent = `t = ${ state.t.toFixed(1).padStart(5, '0') } s (Quadro ${ state.kImg })`;
-      document.getElementById('hudErrCsbl').textContent = errCsbl.toFixed(1);
-      document.getElementById('hudErrMap').textContent = errMap.toFixed(1);
-      document.getElementById('hudRaio').textContent = state.raio.toFixed(0);
-      document.getElementById('hudArea').textContent = (state.area / 1e4).toFixed(1);
-      document.getElementById('hudNhip').textContent = String(state.hipoteses.length);
-      document.getElementById('hudQhat').textContent = state.qhat.toFixed(3);
-      document.getElementById('hudLatLonReal').textContent = `${ latR.toFixed(5) }°, ${ lonR.toFixed(5) }°`;
-
-      const isComm = ['LOCALIZADO', 'RASTREANDO', 'GNSS'].includes(state.estado);
-      document.getElementById('hudLatLonEst').textContent = isComm
-        ? `${ latE.toFixed(5) }°, ${ lonE.toFixed(5) }°`
-        : `Abstendo (${ state.estado })`;
-
-      const availPct = state.totalImages > 0 ? Math.round((state.committedCount / state.totalImages) * 100) : 0;
-      document.getElementById('hudTloc').textContent = state.tLoc !== null ? `${ state.tLoc.toFixed(0) } s` : 'Em busca';
-      document.getElementById('hudAvail').textContent = `${ availPct }% disp.`;
-
-      const fcPct = state.totalImages > 0 ? ((state.falseCommitCount / state.totalImages) * 100).toFixed(1) : '0.0';
-      document.getElementById('lblFcRate').textContent = `${ fcPct }%`;
-      document.getElementById('lblYawDeg').textContent = `${ (state.yaw * 180 / Math.PI >= 0 ? '+' : '') + Math.round(state.yaw * 180 / Math.PI) }°`;
-      document.getElementById('lblNccPeak').textContent = `NCC máx: ${ state.scoreMax.toFixed(2) }`;
-
-      const badge = document.getElementById('mapStateBadge');
-      badge.textContent = state.estado;
-      badge.style.borderColor = STATE_COLORS[state.estado];
-      badge.style.color = STATE_COLORS[state.estado];
-
-      const nReq = state.nConsec;
-      const seg = isComm ? nReq : Math.min(state.seguidas, nReq);
-      let dots = '';
-      for (let i = 0; i < nReq; i++) dots += (i < seg ? '[●]' : '[○]');
-      document.getElementById('mapLockBadge').textContent = isComm
-        ? `Trava: ${ dots } COMPROMISSO ATIVO`
-        : `Trava: ${ dots } (${ state.seguidas }/${ nReq })`;
-    }
-
-    function renderAll() {
-      renderMapCanvas();
-      renderCameraCanvases();
-      renderTelemetryHUD();
-    }
-
-    // =========================================================================
-    // 6. GRÁFICOS EM TEMPO REAL (CHART.JS) E TABELA DE CAIXA-PRETA
-    // =========================================================================
-    let chartRaio = null;
-    let chartErro = null;
-
-    function initCharts() {
-      const commonOpts = {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        plugins: {
-          legend: { labels: { color: '#cbd5e1', font: { size: 10 } } }
-        },
-        scales: {
-          x: { ticks: { color: '#94a3b8', font: { size: 9 }, maxTicksLimit: 10 }, grid: { color: '#1e293b' } },
-          y: { type: 'logarithmic', ticks: { color: '#94a3b8', font: { size: 9 } }, grid: { color: '#1e293b' } }
-        }
-      };
-
-      chartRaio = new Chart(document.getElementById('chartRaio'), {
-        type: 'line',
-        data: {
-          labels: [],
-          datasets: [
-            { label: 'Raio Conformal ρₖ (m)', data: [], borderColor: '#a855f7', borderWidth: 2, pointRadius: 0, tension: 0.15 },
-            { label: 'Limiar r (m)', data: [], borderColor: '#10b981', borderWidth: 1.3, borderDash: [4, 4], pointRadius: 0 }
-          ]
-        },
-        options: commonOpts
-      });
-
-      chartErro = new Chart(document.getElementById('chartErro'), {
-        type: 'line',
-        data: {
-          labels: [],
-          datasets: [
-            { label: 'Erro CSBL (m)', data: [], borderColor: '#10b981', borderWidth: 2, pointRadius: 0, tension: 0.15 },
-            { label: 'Erro MAP (m)', data: [], borderColor: '#ef4444', borderWidth: 1.2, borderDash: [3, 3], pointRadius: 0 },
-            { label: 'Erro Top-1 (m)', data: [], borderColor: '#f97316', borderWidth: 1, pointRadius: 0 }
-          ]
-        },
-        options: commonOpts
-      });
-    }
-
-    function clearCharts() {
-      if (!chartRaio || !chartErro) return;
-      chartRaio.data.labels = [];
-      chartRaio.data.datasets.forEach(d => { d.data = []; });
-      chartRaio.update();
-      chartErro.data.labels = [];
-      chartErro.data.datasets.forEach(d => { d.data = []; });
-      chartErro.update();
-    }
-
-    function updateCharts() {
-      if (!chartRaio || !chartErro) return;
-      const maxPts = 180;
-      const start = Math.max(0, state.histT.length - maxPts);
-      const labels = state.histT.slice(start).map(v => `${ v.toFixed(0) }s`);
-      chartRaio.data.labels = labels;
-      chartRaio.data.datasets[0].data = state.histRaio.slice(start);
-      chartRaio.data.datasets[1].data = labels.map(() => state.rCommit);
-      chartRaio.update();
-
-      chartErro.data.labels = labels;
-      chartErro.data.datasets[0].data = state.histErrCsbl.slice(start);
-      chartErro.data.datasets[1].data = state.histErrMap.slice(start);
-      chartErro.data.datasets[2].data = state.histErrTop1.slice(start);
-      chartErro.update();
-    }
-
-    function logTransitionEvent(eventLabel) {
-      const errCsbl = Math.hypot(state.estX - state.x, state.estY - state.y);
-      const errMap = Math.hypot(state.mapX - state.x, state.mapY - state.y);
-      const [latE, lonE] = xyToLatLon(state.estX, state.estY);
-      const rec = {
-        t_s: state.t,
-        k_img: state.kImg,
-        evento: eventLabel,
-        estado: state.estado,
-        raio_m: Number(state.raio.toFixed(1)),
-        n_hipoteses: state.hipoteses.length,
-        erro_csbl_m: Number(errCsbl.toFixed(1)),
-        erro_map_m: Number(errMap.toFixed(1)),
-        lat_est: Number(latE.toFixed(5)),
-        lon_est: Number(lonE.toFixed(5))
-      };
-      state.transitions.push(rec);
-
-      const tbody = document.getElementById('logTableBody');
-      const tr = document.createElement('tr');
-      tr.className = 'hover:bg-slate-900/80 transition';
-      const color = STATE_COLORS[state.estado] || '#cbd5e1';
-      tr.innerHTML = `
-        <td class="py-1 px-2.5 text-slate-300">${ rec.t_s.toFixed(1) } s</td>
-        <td class="py-1 px-2.5 font-semibold" style="color:${ color }">${ rec.evento }</td>
-        <td class="py-1 px-2.5 text-purple-300">${ rec.raio_m } m</td>
-        <td class="py-1 px-2.5 text-amber-300">${ rec.n_hipoteses }</td>
-        <td class="py-1 px-2.5 text-emerald-400 font-semibold">${ rec.erro_csbl_m } m</td>
-        <td class="py-1 px-2.5 text-rose-400">${ rec.erro_map_m } m</td>
-        <td class="py-1 px-2.5 text-sky-300">${ rec.lat_est }°, ${ rec.lon_est }°</td>
-      `;
-      tbody.insertBefore(tr, tbody.firstChild);
-    }
-
-    // =========================================================================
-    // 7. LOOP DE EXECUÇÃO E CONTROLES DE INTERFACE
-    // =========================================================================
-    let simTimer = null;
-
-    function startSimLoop() {
-      stopSimLoop();
-      state.running = true;
-      document.getElementById('playIcon').textContent = '⏸';
-      document.getElementById('playText').textContent = 'Pausar Operação';
-      const intervalMs = Math.max(12, Math.round(100 / state.speed));
-      simTimer = setInterval(() => {
-        if (state.durationS > 0 && state.t >= state.durationS) {
-          stopSimLoop();
-          showToast(`Fim da missão programada (${ state.durationS } s). Você pode aumentar a duração para continuar!`, 'sky');
-          return;
-        }
-        stepPhysicsAndEstimator();
-        renderAll();
-      }, intervalMs);
-    }
-
-    function stopSimLoop() {
-      if (simTimer) {
-        clearInterval(simTimer);
-        simTimer = null;
-      }
-      state.running = false;
-      document.getElementById('playIcon').textContent = '▶';
-      document.getElementById('playText').textContent = 'Continuar Operação';
-    }
-
-    let toastTimeout = null;
-    function showToast(msg, tone) {
-      const banner = document.getElementById('toastBanner');
-      const dot = document.getElementById('toastDot');
-      document.getElementById('toastMsg').textContent = msg;
-      dot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${ tone === 'amber' ? 'bg-amber-400' : tone === 'sky' ? 'bg-sky-400' : 'bg-emerald-400' }`;
-      banner.classList.remove('hidden');
-      if (toastTimeout) clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => banner.classList.add('hidden'), 4500);
-    }
-
-    function updateGnssButtonUI() {
-      const btn = document.getElementById('btnToggleGnss');
-      if (state.gnssEnabled) {
-        btn.textContent = '📡 GNSS: ATIVO (ON)';
-        btn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-purple-600/30 text-purple-200 border border-purple-500/60 transition text-center';
-      } else {
-        btn.textContent = '📡 GNSS: DESLIGADO';
-        btn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition text-center';
-      }
-    }
-
-    // Event Listeners
-    document.getElementById('btnPlayPause').addEventListener('click', () => {
-      if (state.running) stopSimLoop(); else startSimLoop();
-    });
-
-    document.getElementById('btnStep').addEventListener('click', () => {
-      stopSimLoop();
-      for (let i = 0; i < 10; i++) stepPhysicsAndEstimator();
-      renderAll();
-    });
-
-    document.getElementById('btnReset').addEventListener('click', () => {
-      stopSimLoop();
-      initScenario(state.scenario);
-    });
-
-    document.querySelectorAll('.speed-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.speed = Number(btn.dataset.speed);
-        document.querySelectorAll('.speed-btn').forEach(b => {
-          b.className = 'speed-btn px-2 py-1 rounded font-mono text-[11px] text-slate-400 hover:text-white';
-        });
-        btn.className = 'speed-btn px-2 py-1 rounded font-mono text-[11px] bg-sky-600 text-white';
-        if (state.running) startSimLoop();
-      });
-    });
-
-    document.getElementById('selectDuration').addEventListener('change', (e) => {
-      state.durationS = Number(e.target.value);
-      showToast(state.durationS > 0 ? `Duração ajustada para ${ state.durationS } s.` : 'Modo de Operação Contínua (∞) ativado!', 'sky');
-    });
-
-    document.getElementById('selectScenario').addEventListener('change', (e) => {
-      stopSimLoop();
-      initScenario(e.target.value);
-    });
-
-    document.getElementById('btnModeWaypoint').addEventListener('click', () => {
-      state.clickMode = 'waypoint';
-      document.getElementById('btnModeWaypoint').className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-sky-600/30 text-sky-300 border border-sky-500/50 transition text-center';
-      document.getElementById('btnModeTeleport').className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition text-center';
-      document.getElementById('mapInstructionText').textContent = 'Clique em qualquer ponto de Porto Velho para definir um Waypoint de navegação';
-    });
-
-    document.getElementById('btnModeTeleport').addEventListener('click', () => {
-      state.clickMode = 'teleport';
-      document.getElementById('btnModeTeleport').className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-600/30 text-amber-300 border border-amber-500/50 transition text-center';
-      document.getElementById('btnModeWaypoint').className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition text-center';
-      document.getElementById('mapInstructionText').textContent = 'Clique no mapa para teletransportar o drone e testar a relocalização global';
-    });
-
-    document.getElementById('btnToggleGnss').addEventListener('click', () => {
-      state.gnssEnabled = !state.gnssEnabled;
-      state.gnssWindowEnd = 0;
-      updateGnssButtonUI();
-      if (state.gnssEnabled) {
-        injectSingleGnssFix();
-      } else {
-        showToast('GNSS desligado: navegando por CSBL + VIO/IMU!', 'amber');
-      }
-    });
-
-    document.getElementById('btnKidnapReset').addEventListener('click', () => {
-      state.gnssEnabled = false;
-      updateGnssButtonUI();
-      resetUniformBelief();
-      logTransitionEvent('RESET_CRENCA_UNIFORME');
-      showToast('Crença resetada para uniforme! O drone buscará se relocalizar sozinho.', 'amber');
-      renderAll();
-    });
-
-    mapCanvas.addEventListener('click', (e) => {
-      const rect = mapCanvas.getBoundingClientRect();
-      const ux = (e.clientX - rect.left) / rect.width;
-      const uy = (e.clientY - rect.top) / rect.height;
-      const xm = Math.max(100, Math.min(MAP_SIZE_M - 100, ux * MAP_SIZE_M));
-      const ym = Math.max(100, Math.min(MAP_SIZE_M - 100, (1.0 - uy) * MAP_SIZE_M));
-      const [lat, lon] = xyToLatLon(xm, ym);
-
-      if (state.clickMode === 'waypoint') {
-        state.waypoint = { x: xm, y: ym, lat, lon };
-        showToast(`Novo Waypoint definido em (${ lat.toFixed(5) }°, ${ lon.toFixed(5) }°)`, 'sky');
-      } else {
-        state.x = xm;
-        state.y = ym;
-        state.pathReal.push([xm, ym]);
-        resetUniformBelief();
-        logTransitionEvent('TELEPORTE_KIDNAPPED_ROBOT');
-        showToast(`Drone teletransportado para (${ lat.toFixed(5) }°, ${ lon.toFixed(5) }°). Relocalização iniciada!`, 'amber');
-      }
-      renderAll();
-    });
-
-    mapCanvas.addEventListener('mousemove', (e) => {
-      const rect = mapCanvas.getBoundingClientRect();
-      const xm = ((e.clientX - rect.left) / rect.width) * MAP_SIZE_M;
-      const ym = (1.0 - (e.clientY - rect.top) / rect.height) * MAP_SIZE_M;
-      const [lat, lon] = xyToLatLon(xm, ym);
-      document.getElementById('cursorCoords').textContent = `Cursor: ${ lat.toFixed(5) }°, ${ lon.toFixed(5) }° (${ xm.toFixed(0) }m, ${ ym.toFixed(0) }m)`;
-    });
-
-    document.getElementById('btnTurnLeft').addEventListener('click', () => {
-      state.waypoint = null;
-      state.yaw += (15 * Math.PI) / 180;
-      renderAll();
-    });
-    document.getElementById('btnTurnRight').addEventListener('click', () => {
-      state.waypoint = null;
-      state.yaw -= (15 * Math.PI) / 180;
-      renderAll();
-    });
-    document.getElementById('btnClearWp').addEventListener('click', () => {
-      state.waypoint = null;
-      showToast('Navegação automática contínua ativada.', 'sky');
-      renderAll();
-    });
-
-    ['chkShowBelief', 'chkShowConformal', 'chkShowLabels'].forEach(id => {
-      document.getElementById(id).addEventListener('change', renderMapCanvas);
-    });
-
-    document.getElementById('sliderR').addEventListener('input', (e) => {
-      state.rCommit = Number(e.target.value);
-      document.getElementById('valR').textContent = `${ state.rCommit } m`;
-      document.getElementById('hudRlim').textContent = String(state.rCommit);
-      updateCharts();
-    });
-    document.getElementById('sliderN').addEventListener('input', (e) => {
-      state.nConsec = Number(e.target.value);
-      document.getElementById('valN').textContent = `${ state.nConsec } imgs`;
-      renderTelemetryHUD();
-    });
-    document.getElementById('sliderTau').addEventListener('input', (e) => {
-      state.tau = Number(e.target.value);
-      document.getElementById('valTau').textContent = state.tau.toFixed(2);
-    });
-    document.getElementById('sliderVel').addEventListener('input', (e) => {
-      state.droneSpeed = Number(e.target.value);
-      document.getElementById('valVel').textContent = `${ state.droneSpeed } m/s`;
-    });
-
-    // Exportar JSON / CSV
-    document.getElementById('btnExportJson').addEventListener('click', () => {
-      const payload = {
-        cenario: state.scenario,
-        tempo_total_s: state.t,
-        imagens: state.totalImages,
-        t_primeira_localizacao_s: state.tLoc,
-        disponibilidade: state.totalImages ? state.committedCount / state.totalImages : 0,
-        falso_compromisso: state.totalImages ? state.falseCommitCount / state.totalImages : 0,
-        marco_autolocalizacao: state.marcoAutoloc,
-        historico_transicoes: state.transitions
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `registro_autolocalizacao_${ state.scenario }_${ Math.round(state.t) }s.json`;
-      a.click();
-    });
-
-    document.getElementById('btnExportCsv').addEventListener('click', () => {
-      const rows = ['t_s,raio_m,erro_csbl_m,erro_map_m,erro_top1_m'];
-      for (let i = 0; i < state.histT.length; i++) {
-        rows.push(`${ state.histT[i] },${ state.histRaio[i] },${ state.histErrCsbl[i] },${ state.histErrMap[i] },${ state.histErrTop1[i] }`);
-      }
-      const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `telemetria_csbl_${ state.scenario }_${ Math.round(state.t) }s.csv`;
-      a.click();
-    });
-
-    // =========================================================================
-    // 8. SATÉLITE REAL (ESRI WORLD IMAGERY) + CÂMERA AO VIVO / UPLOAD DE FOTO
-    // =========================================================================
-    const satRealCanvas = document.createElement('canvas');
-    satRealCanvas.width = 500;
-    satRealCanvas.height = 500;
-    const satRealCtx = satRealCanvas.getContext('2d');
-    let satRealLoaded = false;
-    let useSatReal = true;
-    let liveWebcamActive = false;
-    let uploadedFrameGray = null;
-
-    function loadRealPortoVelhoSatelliteTiles() {
-      // Zoom 14 tiles cobrindo Porto Velho (-8.7612..-8.7252 S, -63.9004..-63.8641 W)
-      // Tile x: 5282..5285, Tile y: 8588..8591 (Esri MapServer uses {z}/{y}/{x})
-      const z = 14;
-      const xMin = 5283, xMax = 5284;
-      const yMin = 8588, yMax = 8589;
-      let loadedCount = 0;
-      const totalTiles = (xMax - xMin + 1) * (yMax - yMin + 1);
-
-      for (let tx = xMin; tx <= xMax; tx++) {
-        for (let ty = yMin; ty <= yMax; ty++) {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => {
-            const dx = (tx - xMin) * 250;
-            const dy = (ty - yMin) * 250;
-            satRealCtx.drawImage(img, dx, dy, 250, 250);
-            loadedCount++;
-            if (loadedCount >= 1) {
-              satRealLoaded = true;
-              renderMapCanvas();
-            }
-          };
-          img.onerror = () => {
-            // Fallback silencioso para o mosaico sintético em caso de bloqueio de rede
-          };
-          img.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}`;
-        }
-      }
-    }
-
-    // Sobrescrever fundo do mapa com imagem real de satélite quando disponível
-    const _origRenderMapCanvas = renderMapCanvas;
-    renderMapCanvas = function() {
-      _origRenderMapCanvas();
-      if (useSatReal && satRealLoaded) {
-        // Mesclar textura real de satélite sob a camada de crença e vetores
-        mapCtx.save();
-        mapCtx.globalCompositeOperation = 'source-over';
-        mapCtx.globalAlpha = 0.32;
-        mapCtx.drawImage(satRealCanvas, 0, 0, mapCanvas.width, mapCanvas.height);
-        mapCtx.restore();
-      }
-    };
-
-    // Sobrescrever renderização da câmera quando Webcam ou Foto Real estiver ativa
-    const _origRenderCameraCanvases = renderCameraCanvases;
-    renderCameraCanvases = function() {
-      const videoEl = document.getElementById('webcamVideo');
-      if (liveWebcamActive && videoEl && videoEl.readyState >= 2) {
-        const CW = camCanvas.width, CH = camCanvas.height;
-        camCtx.drawImage(videoEl, 0, 0, CW, CH);
-        retCtx.save();
-        retCtx.translate(CW / 2, CH / 2);
-        retCtx.rotate(-state.yaw);
-        retCtx.drawImage(videoEl, -CW / 2, -CH / 2, CW, CH);
-        retCtx.restore();
-        return;
-      }
-      if (uploadedFrameGray) {
-        const CW = camCanvas.width, CH = camCanvas.height;
-        camCtx.putImageData(uploadedFrameGray, 0, 0);
-        retCtx.putImageData(uploadedFrameGray, 0, 0);
-        return;
-      }
-      _origRenderCameraCanvases();
-    };
-
-    document.getElementById('btnSatRealToggle').addEventListener('click', () => {
-      useSatReal = !useSatReal;
-      const btn = document.getElementById('btnSatRealToggle');
-      btn.textContent = useSatReal ? '🛰 Satélite Real (Esri): ATIVO' : '🛰 Satélite Real (Esri): OFF';
-      btn.className = useSatReal
-        ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600/25 text-emerald-300 border border-emerald-500/50 hover:bg-emerald-600/35 transition'
-        : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition';
-      renderMapCanvas();
-    });
-
-    document.getElementById('btnLiveWebcam').addEventListener('click', async () => {
-      const videoEl = document.getElementById('webcamVideo');
-      const btn = document.getElementById('btnLiveWebcam');
-      if (liveWebcamActive) {
-        liveWebcamActive = false;
-        if (videoEl.srcObject) {
-          videoEl.srcObject.getTracks().forEach(t => t.stop());
-          videoEl.srcObject = null;
-        }
-        btn.textContent = '📷 Usar Câmera Real';
-        showToast('Câmera ao vivo desativada; retornando à câmera nadir do voo.', 'sky');
-        renderAll();
-        return;
-      }
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 128, height: 128 } });
-        videoEl.srcObject = stream;
-        liveWebcamActive = true;
-        uploadedFrameGray = null;
-        btn.textContent = '📷 Câmera Ativa (Parar)';
-        showToast('Câmera real conectada! Processando quadros ao vivo no estimador CSBL.', 'emerald');
-      } catch (err) {
-        showToast('Sem permissão de webcam neste navegador; use "Testar Foto Aérea" para enviar um quadro real.', 'amber');
-      }
-    });
-
-    document.getElementById('inputUploadFoto').addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          const CW = camCanvas.width, CH = camCanvas.height;
-          camCtx.drawImage(img, 0, 0, CW, CH);
-          const imgData = camCtx.getImageData(0, 0, CW, CH);
-          // Converter para tons de cinza e calcular descritor real 3x3 da imagem enviada
-          const d = imgData.data;
-          const grayBuf = new Float32Array(CW * CH);
-          for (let i = 0; i < CW * CH; i++) {
-            const g = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
-            d[i * 4] = g; d[i * 4 + 1] = g; d[i * 4 + 2] = g;
-            grayBuf[i] = g / 255.0;
-          }
-          uploadedFrameGray = imgData;
-          liveWebcamActive = false;
-
-          // Casar o quadro enviado contra todas as células do mapa de Porto Velho!
-          const desc = new Float32Array(9);
-          let mean = 0;
-          for (let by = 0; by < 3; by++) {
-            for (let bx = 0; bx < 3; bx++) {
-              let s = 0, cnt = 0;
-              for (let py = by * 32; py < (by + 1) * 32; py++) {
-                for (let px = bx * 32; px < (bx + 1) * 32; px++) {
-                  s += grayBuf[py * CW + px]; cnt++;
-                }
-              }
-              const v = s / cnt;
-              desc[by * 3 + bx] = v;
-              mean += v;
-            }
-          }
-          mean /= 9.0;
-          let sq = 0;
-          for (let i = 0; i < 9; i++) { desc[i] -= mean; sq += desc[i] * desc[i]; }
-          const norm = Math.sqrt(sq) + 1e-4;
-          for (let i = 0; i < 9; i++) desc[i] /= norm;
-
-          let bestScore = -1e9, bestIdx = 0;
-          for (let i = 0; i < GRID_N * GRID_N; i++) {
-            let dot = 0;
-            for (let k = 0; k < 9; k++) dot += desc[k] * cellDescRef[i * 9 + k];
-            if (dot > bestScore) { bestScore = dot; bestIdx = i; }
-          }
-          const bl = Math.floor(bestIdx / GRID_N), bc = bestIdx % GRID_N;
-          const matchX = (bc + 0.5) * CELL_M, matchY = MAP_SIZE_M - (bl + 0.5) * CELL_M;
-          const [latM, lonM] = xyToLatLon(matchX, matchY);
-          state.x = matchX; state.y = matchY;
-          setGaussianBelief(matchX, matchY, 45.0);
-          processCameraFrame();
-          renderAll();
-          logTransitionEvent('FOTO_REAL_LOCALIZADA');
-          showToast(`Foto aérea localizada em Porto Velho: (${latM.toFixed(5)}°, ${lonM.toFixed(5)}°), NCC=${((bestScore+1)/2).toFixed(2)}!`, 'emerald');
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-
-    window.addEventListener('load', () => {
-      buildPortoVelhoMap();
-      loadRealPortoVelhoSatelliteTiles();
-      initCharts();
-      initScenario('urbano');
-      // Iniciar automaticamente em 2x para já rodar ao vivo na hora!
-      state.speed = 2;
-      document.querySelectorAll('.speed-btn').forEach(b => {
-        b.className = b.dataset.speed === '2'
-          ? 'speed-btn px-2 py-1 rounded font-mono text-[11px] bg-sky-600 text-white'
-          : 'speed-btn px-2 py-1 rounded font-mono text-[11px] text-slate-400 hover:text-white';
-      });
-      startSimLoop();
-    });
-  </script>
-
-  <footer class="border-t border-slate-800 bg-slate-900/60 px-4 py-3 text-[11px] text-slate-500">
-    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
-      <span>CSBL — projeto de pesquisa (IFRO). Simulação didática em JavaScript, executada inteiramente no navegador: não envia comandos a nenhuma aeronave. O mapa de Porto Velho é sintético; a camada Esri é apenas ilustrativa e não é usada pelo estimador.</span>
-      <span>Código e experimentos: pasta <span class="mono">ros2_ws/</span> e <span class="mono">artigo/</span> do repositório.</span>
     </div>
-  </footer>
+
+    <div class="card p-3">
+      <div class="flex items-center justify-between gap-2 mb-1">
+        <div class="rot">Métricas do voo e critérios de campo</div>
+        <span id="veredito" class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-800 border border-slate-700">—</span>
+      </div>
+      <div id="metricas" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[12px]"></div>
+      <ul id="criterios" class="mt-2 text-[11px] flex flex-col gap-0.5"></ul>
+    </div>
+
+    <div class="card p-3">
+      <div class="rot mb-1">Raio de Cₖ e erros (escala log) · r = 60 m</div>
+      <div class="h-56"><canvas id="grafico"></canvas></div>
+    </div>
+
+    <div class="card p-3 flex flex-col gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="rot">Caixa-preta (registro em tempo real)</div>
+        <div class="flex gap-1.5">
+          <button id="btnExpJson" class="btn" disabled>Exportar JSON</button>
+          <button id="btnExpCsv" class="btn" disabled>Exportar CSV</button>
+          <button id="btnParaAnalise" class="btn" disabled>Abrir no analisador</button>
+        </div>
+      </div>
+      <div class="max-h-72 overflow-auto border border-slate-800 rounded">
+        <table class="w-full text-[11px]"><thead class="sticky top-0 bg-slate-900"><tr class="text-left text-slate-400">
+          <th class="px-2 py-1 w-14">t (s)</th><th class="px-2 py-1 w-40">evento</th><th class="px-2 py-1">detalhe</th></tr></thead>
+          <tbody id="tbEventos" class="mono"></tbody></table>
+      </div>
+    </div>
+
+    <div class="card p-3 flex flex-col gap-2">
+      <div class="rot">Localizar uma foto aérea real no mapa</div>
+      <p class="text-[11px] text-slate-400">Usa a verossimilhança NCC do projeto. A foto precisa ser nadir (câmera para baixo) e da área do mapa; informe altura, FOV do lado menor e rumo (graus a partir do leste, anti-horário).</p>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <label class="flex flex-col gap-1"><span class="rot">Foto</span><input id="inFoto" type="file" accept="image/*" class="campo text-[11px]" /></label>
+        <label class="flex flex-col gap-1"><span class="rot">Altura (m)</span><input id="inFotoAlt" type="number" value="300" class="campo mono" /></label>
+        <label class="flex flex-col gap-1"><span class="rot">FOV (°)</span><input id="inFotoFov" type="number" value="60" class="campo mono" /></label>
+        <label class="flex flex-col gap-1"><span class="rot">Rumo (°)</span><input id="inFotoYaw" type="number" value="90" class="campo mono" /></label>
+      </div>
+      <button id="btnFoto" class="btn self-start" disabled>Localizar foto</button>
+      <div id="resFoto" class="text-[11px] mono text-slate-300"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== ANALISAR VOO -->
+<section data-painel="analise" class="hidden flex flex-col gap-3">
+  <div class="card p-3 flex flex-col gap-2">
+    <h2 class="text-sm font-bold">Analisar um voo gravado</h2>
+    <p class="text-[12px] text-slate-400">Carregue o <span class="mono">replay_web.json</span> gerado por <span class="mono">tools/replay_voo.py</span> (voo real gravado) ou um registro exportado da simulação/ao vivo. Tudo é processado aqui no navegador; nada é enviado.</p>
+    <div class="flex flex-wrap gap-2 items-center">
+      <input id="inAnalise" type="file" accept=".json,application/json" class="campo text-[11px]" />
+      <span id="txtAnalise" class="text-[11px] text-slate-400"></span>
+    </div>
+  </div>
+  <div id="analiseCorpo" class="hidden grid grid-cols-1 xl:grid-cols-12 gap-3">
+    <div class="xl:col-span-7 card p-3"><canvas id="cvAnalise" width="800" height="800" class="w-full aspect-square bg-black rounded"></canvas></div>
+    <div class="xl:col-span-5 flex flex-col gap-3">
+      <div class="card p-3">
+        <div class="flex items-center justify-between"><div class="rot">Veredito pelos critérios de campo</div><span id="anVeredito" class="text-[11px] font-bold px-2 py-0.5 rounded">—</span></div>
+        <ul id="anCriterios" class="mt-2 text-[12px] flex flex-col gap-0.5"></ul>
+        <div id="anConferencia" class="mt-2 text-[11px]"></div>
+      </div>
+      <div class="card p-3"><div class="rot mb-1">Erro e raio no tempo</div><div class="h-56"><canvas id="grafAnalise"></canvas></div></div>
+      <div class="card p-3"><div class="rot mb-1">Eventos</div><div id="anEventos" class="max-h-64 overflow-auto text-[11px] mono"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== AO VIVO -->
+<section data-painel="aovivo" class="hidden flex flex-col gap-3">
+  <div class="card p-3 flex flex-col gap-2">
+    <h2 class="text-sm font-bold">Monitor ao vivo do drone (ROS 2 via rosbridge)</h2>
+    <p class="text-[12px] text-slate-400">No computador de bordo: <span class="mono">ros2 launch csbl_ros operacao_real.launch.py rosbridge:=true</span>. Esta página assina <span class="mono">/csbl/estado</span>, <span class="mono">/csbl/crenca</span> e a verdade escolhida, calcula o erro e aplica os critérios. Páginas em HTTPS não podem abrir <span class="mono">ws://</span> de outra máquina: em campo, abra esta página localmente (<span class="mono">npm run serve</span>) ou use <span class="mono">wss://</span>.</p>
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+      <label class="flex flex-col gap-1"><span class="rot">URL do rosbridge</span><input id="inWs" value="ws://localhost:9090" class="campo mono" /></label>
+      <label class="flex flex-col gap-1"><span class="rot">Verdade (só avaliação)</span>
+        <select id="selVerdade" class="campo">
+          <option value="/mavros/global_position/global|sensor_msgs/msg/NavSatFix">GNSS da controladora (/mavros/global_position/global)</option>
+          <option value="/ground_truth/pose|geometry_msgs/msg/PoseStamped">Simulação ROS (/ground_truth/pose)</option>
+          <option value="">Nenhuma</option>
+        </select></label>
+      <label class="flex flex-col gap-1"><span class="rot">Mapa</span><select id="selMapaVivo" class="campo"><option value="pvh">Porto Velho (Sentinel-2)</option><option value="arquivo">Carregar mapa_web.json…</option></select></label>
+      <div class="flex items-end gap-1.5"><button id="btnConectar" class="btn btn-on">Conectar</button><button id="btnExpVivo" class="btn" disabled>Exportar registro</button></div>
+    </div>
+    <input id="inMapaVivo" type="file" accept=".json" class="hidden" />
+    <div id="txtVivo" class="text-[11px] mono text-slate-300">desconectado</div>
+  </div>
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-3">
+    <div class="xl:col-span-7 card p-3"><canvas id="cvVivo" width="800" height="800" class="w-full aspect-square bg-black rounded"></canvas></div>
+    <div class="xl:col-span-5 flex flex-col gap-3">
+      <div class="card p-3"><div class="flex items-center justify-between"><div class="rot">Critérios (acumulado)</div><span id="vivoVeredito" class="text-[11px] font-bold px-2 py-0.5 rounded">—</span></div>
+        <div id="vivoMetricas" class="grid grid-cols-2 gap-2 text-[12px] mt-1"></div><ul id="vivoCriterios" class="mt-2 text-[11px]"></ul></div>
+      <div class="card p-3"><div class="rot mb-1">Eventos</div><div id="vivoEventos" class="max-h-80 overflow-auto text-[11px] mono"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== VALIDAÇÃO -->
+<section data-painel="validacao" class="hidden flex flex-col gap-3">
+  <div class="card p-3 flex flex-col gap-2">
+    <h2 class="text-sm font-bold">Validação em mapa real (50 voos de teste por configuração)</h2>
+    <p class="text-[12px] text-slate-400">Calibração conformal em 100 voos e avaliação em 50 voos novos (<span class="mono">tools/calibrar.py</span>, <span class="mono">tools/avaliar.py</span>). Intervalos de 95 % por bootstrap de voos (<span class="mono">tools/intervalos.py</span>). Mapa de 31/07/2024; a câmera vê outra data.</p>
+    <div class="overflow-auto"><table class="w-full text-[12px]"><thead><tr class="text-left text-slate-400 border-b border-slate-800">
+      <th class="p-1.5">Configuração</th><th class="p-1.5">Falso compromisso CSBL</th><th class="p-1.5">MAP</th><th class="p-1.5">Top-1</th><th class="p-1.5">Disponibilidade</th><th class="p-1.5">Cobertura</th><th class="p-1.5">Erro med.</th><th class="p-1.5">Localizados</th></tr></thead>
+      <tbody id="tbValidacao" class="mono"></tbody></table></div>
+    <div id="txtValidacao" class="text-[12px] text-slate-300 flex flex-col gap-1"></div>
+  </div>
+  <div class="card p-3 flex flex-col gap-2">
+    <h2 class="text-sm font-bold">Conferir: navegador × Python nativo</h2>
+    <p class="text-[12px] text-slate-400">Roda aqui, no Pyodide, os mesmos voos que o Python nativo rodou ao gerar esta página, e compara os resultados.</p>
+    <button id="btnConferir" class="btn self-start" disabled>Conferir 3 voos</button>
+    <div id="resConferir" class="text-[12px] mono"></div>
+  </div>
+</section>
+
+<!-- ======================================================== CHECKLIST -->
+<section data-painel="checklist" class="hidden flex flex-col gap-3">
+  <div class="card p-3 flex flex-col gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-sm font-bold">Checklist do teste de campo (Fase 1: gravar e reprocessar)</h2>
+      <div class="flex items-center gap-2"><span id="txtProgresso" class="text-[11px] mono"></span><button id="btnLimparCheck" class="btn">Limpar</button></div>
+    </div>
+    <p class="text-[12px] text-slate-400">Fica salvo só neste navegador. Plano completo em <span class="mono">TESTE_DRONE.md</span>.</p>
+    <div id="checklist" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
+  </div>
+</section>
+</main>
+
+<footer class="border-t border-slate-800 px-4 py-3 text-[11px] text-slate-500">
+  <div class="max-w-[1600px] mx-auto flex flex-wrap justify-between gap-2">
+    <span>CSBL — projeto de pesquisa (IFRO). A simulação usa o núcleo Python do projeto; nada aqui comanda uma aeronave.</span>
+    <span>Imagens: Copernicus Sentinel-2 (licença aberta), modificadas.</span>
+  </div>
+</footer>
+
+<script src="js/metricas.js?v=5"></script>
+<script src="js/app.js?v=7"></script>
 </body>
 </html>

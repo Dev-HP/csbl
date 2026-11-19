@@ -1,0 +1,42 @@
+{
+ "csv": "resultados_mapa_real/D_seca_300m_alfa002_salvaguardas/avaliacao_por_imagem.csv",
+ "voos": 50,
+ "imagens": 6000,
+ "B": 5000,
+ "voos_com_falso_compromisso_csbl": 0,
+ "fc_csbl": {
+  "valor": 0.0,
+  "ic95": [
+   0.0,
+   0.0
+  ]
+ },
+ "fc_map": {
+  "valor": 0.0688,
+  "ic95": [
+   0.029,
+   0.1157
+  ]
+ },
+ "fc_top1": {
+  "valor": 0.0993,
+  "ic95": [
+   0.0532,
+   0.1538
+  ]
+ },
+ "disponibilidade": {
+  "valor": 0.0,
+  "ic95": [
+   0.0,
+   0.0
+  ]
+ },
+ "cobertura": {
+  "valor": 0.9945,
+  "ic95": [
+   0.987,
+   0.9997
+  ]
+ }
+}

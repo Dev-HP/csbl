@@ -1,0 +1,79 @@
+{
+ "nucleo": [
+  "__init__.py",
+  "camera.py",
+  "conformal.py",
+  "crossview.py",
+  "estimador.py",
+  "grid.py",
+  "kf.py",
+  "mapa.py",
+  "simulador.py"
+ ],
+ "arquivos": [
+  {
+   "url": "py/csbl_ros/__init__.py",
+   "destino": "/home/pyodide/csbl_ros/__init__.py"
+  },
+  {
+   "url": "py/csbl_ros/core/__init__.py",
+   "destino": "/home/pyodide/csbl_ros/core/__init__.py"
+  },
+  {
+   "url": "py/csbl_ros/core/camera.py",
+   "destino": "/home/pyodide/csbl_ros/core/camera.py"
+  },
+  {
+   "url": "py/csbl_ros/core/conformal.py",
+   "destino": "/home/pyodide/csbl_ros/core/conformal.py"
+  },
+  {
+   "url": "py/csbl_ros/core/crossview.py",
+   "destino": "/home/pyodide/csbl_ros/core/crossview.py"
+  },
+  {
+   "url": "py/csbl_ros/core/estimador.py",
+   "destino": "/home/pyodide/csbl_ros/core/estimador.py"
+  },
+  {
+   "url": "py/csbl_ros/core/grid.py",
+   "destino": "/home/pyodide/csbl_ros/core/grid.py"
+  },
+  {
+   "url": "py/csbl_ros/core/kf.py",
+   "destino": "/home/pyodide/csbl_ros/core/kf.py"
+  },
+  {
+   "url": "py/csbl_ros/core/mapa.py",
+   "destino": "/home/pyodide/csbl_ros/core/mapa.py"
+  },
+  {
+   "url": "py/csbl_ros/core/simulador.py",
+   "destino": "/home/pyodide/csbl_ros/core/simulador.py"
+  },
+  {
+   "url": "py/sessao.py",
+   "destino": "/home/pyodide/sessao.py"
+  },
+  {
+   "url": "dados/mapas/pvh_s2/referencia.png",
+   "destino": "/home/pyodide/dados/mapas/pvh_s2/referencia.png"
+  },
+  {
+   "url": "dados/mapas/pvh_s2/meta.json",
+   "destino": "/home/pyodide/dados/mapas/pvh_s2/meta.json"
+  },
+  {
+   "url": "dados/mapas/pvh_s2/textura.png",
+   "destino": "/home/pyodide/dados/mapas/pvh_s2/textura.png"
+  },
+  {
+   "url": "dados/mapas/pvh_s2/textura_seca2025.png",
+   "destino": "/home/pyodide/dados/mapas/pvh_s2/textura_seca2025.png"
+  },
+  {
+   "url": "dados/mapas/pvh_s2/textura_chuva2023.png",
+   "destino": "/home/pyodide/dados/mapas/pvh_s2/textura_chuva2023.png"
+  }
+ ]
+}

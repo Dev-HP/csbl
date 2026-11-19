@@ -18,6 +18,12 @@ ros2_ws/install/
 ros2_ws/log/
 rosbag2_*/
 
+# Dados baixados (Sentinel-2) e voos gravados/gerados: recriáveis com as ferramentas, ficam fora do Git
+ros2_ws/src/csbl_ros/mapas_reais/
+ros2_ws/src/csbl_ros/voos/
+ros2_ws/src/csbl_ros/resultados_replay/
+.cache/
+
 # Saídas temporárias das ferramentas
 ros2_ws/src/csbl_ros/resultados/quadros/
 artigo/*.npy

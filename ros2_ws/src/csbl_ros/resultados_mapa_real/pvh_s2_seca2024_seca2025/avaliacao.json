@@ -1,0 +1,14 @@
+{
+ "imagens": 6000,
+ "fc_top1": 0.09933333333333333,
+ "fc_map": 0.06883333333333333,
+ "fc_csbl": 0.012333333333333333,
+ "disponibilidade": 0.9001666666666667,
+ "cobertura": 0.944,
+ "erro_mediano_top1": 8.986755138776783,
+ "erro_mediano_map": 8.825008217817043,
+ "erro_mediano_csbl": 5.0462739851818545,
+ "erro_p95_csbl": 10.297497075856256,
+ "voos_localizados": "50/50",
+ "tempo_mediano_ate_localizar_s": 6.999999999999991
+}

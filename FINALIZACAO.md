@@ -53,6 +53,27 @@ Levantamento e finalização de 18/11/2026. `[x]` = feito e verificado, `[ ]` = 
 - [x] D2. Tailwind compilado (`npm run build:css` → `web/assets/tailwind.css`); estilos idênticos aos do CDN.
 - [x] D3. Rodapé avisa que é simulação em JS, que o mapa é sintético e que a camada Esri é ilustrativa.
 
+## F. Estação web reformulada (EM ANDAMENTO — pausada em 18/11/2026)
+
+Feito e verificado no navegador: `web/index.html` roda o núcleo Python real (Pyodide) sobre Sentinel-2 de
+Porto Velho; simulação com cenários, waypoint, sequestro, GNSS manual, reinício da crença, câmera, crença,
+Cₖ, hipóteses, gráficos, métricas, critérios e caixa-preta conferidos (rio → localiza em 64 s; sequestro →
+falso compromisso de 8 s registrado e recuperação). `descrever_conjunto` vetorizado (0/720 imagens diferentes).
+A demo antiga virou `web/demo.html`.
+
+- [ ] Aba "Ao vivo": testar com `tools/rosbridge_simulado.py` e depois com ROS real.
+- [ ] Aba "Validação": rodar "Conferir 3 voos" (navegador × Python nativo).
+- [ ] Aba "Analisar voo": testar com `replay_web.json` e com o registro exportado da simulação.
+- [ ] `operacao_real.launch.py`: argumento `rosbridge:=true`.
+- [ ] `TESTE_DRONE.md`: preencher os marcadores RESULTADOS_MAPA_REAL (tabela A–E, 120 m, α = 0,02).
+- [ ] `test/test_web.py`: métricas JS (Node) × Python; cópia `web/py/csbl_ros` idêntica ao núcleo.
+- [ ] Workflow do Pages: incluir `web/py` e `web/dados`; commit de tudo.
+
+## G. ROS 2 nesta máquina (próximo passo)
+
+WSL2 com Ubuntu 24.04 tem ROS 2 Jazzy Desktop (apt), colcon, RViz2 e NumPy/SciPy/OpenCV.
+Faltam `ros-jazzy-rosbridge-suite` e `ros-jazzy-mavros` (exigem `sudo`).
+
 ## E. Publicação
 
 - [?] E1. Visibilidade do repositório (público/privado) e `gh auth login`.

@@ -15,6 +15,7 @@ from multiprocessing import Pool
 import numpy as np
 
 from _comum import RAIZ, carregar_mapa, carregar_qhat, voar
+from csbl_ros.core import ParamsEst, ParamsSim
 
 _MAPA = _Q = None
 R = None
@@ -26,8 +27,8 @@ def _init(pasta, qpath):
 
 
 def _um(args):
-    seed, dur = args
-    regs = voar(_MAPA, seed, _Q, dur)
+    seed, dur, alt, fov, extra = args
+    regs = voar(_MAPA, seed, _Q, dur, ParamsSim(altitude=alt, fov_deg=fov), ParamsEst(altitude=alt, fov_deg=fov, **extra))
     for r in regs:
         r["seed"] = seed
     return regs
@@ -72,12 +73,17 @@ if __name__ == "__main__":
     ap.add_argument("--mapa", default=None)
     ap.add_argument("--qhat", default=None)
     ap.add_argument("--saida", default=os.path.join(RAIZ, "resultados"))
+    ap.add_argument("--altitude", type=float, default=300.0, help="altura sobre o solo (m), no sim e no estimador")
+    ap.add_argument("--fov_deg", type=float, default=60.0, help="FOV da câmera (lado do quadrado), no sim e no estimador")
+    ap.add_argument("--est", nargs="*", default=[], metavar="CHAVE=VALOR",
+                    help="parâmetros extras do estimador, ex.: --est n_reloc=3 raio_max_rastreio=180")
     ap.add_argument("--proc", type=int, default=os.cpu_count())
     a = ap.parse_args()
+    extra = {k: (int(v) if v.lstrip("-").isdigit() else float(v)) for k, v in (e.split("=", 1) for e in a.est)}
     os.makedirs(a.saida, exist_ok=True)
     t0 = time.time()
     with Pool(a.proc, initializer=_init, initargs=(a.mapa, a.qhat)) as pool:
-        regs = [r for v in pool.map(_um, [(s, a.duracao) for s in range(a.n)]) for r in v]
+        regs = [r for v in pool.map(_um, [(s, a.duracao, a.altitude, a.fov_deg, extra) for s in range(a.n)]) for r in v]
     res = resumo(regs, a.r_ok)
     with open(os.path.join(a.saida, "avaliacao.json"), "w", encoding="utf-8") as f:
         json.dump(res, f, indent=1, ensure_ascii=False)

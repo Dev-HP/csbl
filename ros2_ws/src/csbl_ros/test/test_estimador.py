@@ -53,6 +53,19 @@ def test_voo_curto_crenca_valida(mapa):
         assert r["raio"] > 0 and r["area"] > 0
 
 
+def test_replay_de_voo_gravado(tmp_path):
+    """Exporta 20 s de voo simulado no formato de campo e reprocessa com tools/replay_voo.py."""
+    import subprocess
+    pasta = tmp_path / "voo"
+    subprocess.run([sys.executable, os.path.join(RAIZ, "tools", "exportar_voo_simulado.py"), "--mapa",
+                    os.path.join(RAIZ, "mapas", "sintetico"), "--seed", "3", "--duracao", "20", "--saida", str(pasta)],
+                   check=True, capture_output=True)
+    from replay_voo import replay
+    regs, res = replay(str(pasta), MapaGeo.carregar(os.path.join(RAIZ, "mapas", "sintetico")), None, 60.0)
+    assert res["imagens"] == 20 and len(regs) == 20
+    assert all(r["estado"] in ESTADOS and "erro" in r for r in regs)
+
+
 @pytest.mark.lento
 def test_regressao_seed7_bate_com_resultado_publicado(mapa):
     """Seed 7 (120 s) reproduz o resultado publicado: 1º compromisso correto em 69 s, 0 falso compromisso."""

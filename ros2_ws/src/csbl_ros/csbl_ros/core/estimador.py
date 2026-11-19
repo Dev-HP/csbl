@@ -41,6 +41,10 @@ class ParamsEst:
     fov_deg: float = 60.0
     massa_min_hipotese: float = 0.05      # para contar uma componente como hipótese
     n_consecutivos: int = 3               # imagens seguidas com raio ≤ r antes do 1º compromisso
+    # Salvaguardas encontradas na validação em mapa real (Sentinel-2). Os padrões reproduzem o
+    # comportamento publicado; os valores recomendados estão em TESTE_DRONE.md.
+    n_reloc: int = 1                      # imagens seguidas exigidas para SALTAR (> 3r) para longe do KF
+    raio_max_rastreio: float | None = None  # raio máximo do conjunto para continuar em RASTREANDO (None = sem limite)
     dt: float = 0.1
 
 
@@ -109,6 +113,8 @@ class EstimadorCSBL:
         self.seguidas = self.seguidas + 1 if raio <= P.r_compromisso else 0
         # 1º compromisso exige n imagens seguidas; depois de localizado, basta uma
         precisa = 1 if self.kf.ativo else P.n_consecutivos
+        if self.kf.ativo and np.linalg.norm(self.kf.pos - [mx, my]) > 3 * P.r_compromisso:
+            precisa = max(precisa, P.n_reloc)            # saltar para longe exige mais evidência
         compromisso = self.seguidas >= precisa
         if compromisso:
             R = np.eye(2) * max(raio / 2.0, P.celula_m / 2.0) ** 2
@@ -120,7 +126,8 @@ class EstimadorCSBL:
                 if dt_img:
                     self.kf.update_velocidade(v, sigma_v=1.0)
             self.estado = LOCALIZADO
-        elif self.kf.ativo and bool(C[self.grid.celula_de_xy(*self.kf.pos)]) and len(hip) < 2:
+        elif (self.kf.ativo and bool(C[self.grid.celula_de_xy(*self.kf.pos)]) and len(hip) < 2
+              and (P.raio_max_rastreio is None or raio <= P.raio_max_rastreio)):
             self.estado = RASTREANDO
             if raio <= 3 * P.r_compromisso:            # correção fraca, com gating
                 self.kf.update([mx, my], np.eye(2) * (raio / 2.0) ** 2)
