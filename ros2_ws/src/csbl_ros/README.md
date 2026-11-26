@@ -36,17 +36,27 @@ Estados: `PROCURANDO` → `AMBIGUO` → `LOCALIZADO` ⇄ `RASTREANDO` (e `GNSS` 
 
 ## Instalar e rodar
 
-Testado para ROS 2 **Jazzy** (Ubuntu 24.04) e **Humble** (Ubuntu 22.04).
+Validado em 26/11/2026 com ROS 2 **Jazzy** no WSL2 (Ubuntu 24.04); também pensado para **Humble** (Ubuntu 22.04).
 
 ```bash
-sudo apt install python3-opencv python3-scipy python3-numpy python3-matplotlib python3-pytest
+sudo apt install python3-opencv python3-scipy python3-numpy python3-matplotlib python3-pytest                  ros-jazzy-rosbridge-suite ros-jazzy-mavros ros-jazzy-mavros-extras
+sudo /opt/ros/jazzy/lib/mavros/install_geographiclib_datasets.sh    # dados exigidos pelo MAVROS
 cd ros2_ws
 rosdep install --from-paths src -y --ignore-src     # opcional
 colcon build --symlink-install
 source install/setup.bash
 ros2 launch csbl_ros demo.launch.py                    # seed 43, duracao_s:=120.0 (encerra e salva JSON automaticamente)
 ros2 launch csbl_ros demo.launch.py seed:=7 fator_tempo:=3.0 duracao_s:=120.0
+ros2 launch csbl_ros demo.launch.py rviz:=false rosbridge:=true n_reloc:=3 raio_max_rastreio:=180.0     mapa_dir:=/caminho/web/dados/mapas/pvh_s2 qhat_arquivo:=/caminho/web/dados/qhat/seca2025_300m_a010_salv.json
 ```
+
+A última linha voa sobre o **mapa real** de Porto Velho com as salvaguardas e liga o rosbridge (porta 9090):
+abra a Estação web (`npm run serve` na raiz) → aba **Ao vivo** → verdade `/ground_truth/pose` → Conectar.
+
+**No WSL:** se o caminho do projeto tiver espaço, compile num workspace com link
+(`mkdir -p ~/csbl_ws/src && ln -s "/mnt/c/PROJETO DRONE/ros2_ws/src/csbl_ros" ~/csbl_ws/src/`). Os temporizadores
+dos nós usam relógio monotônico (`ros_util.timer_estavel`), porque o relógio do WSL é ajustado aos saltos e
+congelava a simulação.
 
 O OpenCV e o SciPy precisam estar no **Python do sistema** (apt), não num venv, porque os nós
 rodam com o Python do ROS.
@@ -64,15 +74,29 @@ python3 tools/visualizar_voo.py --seed 43    # figura de um voo -> resultados/vo
 python3 tools/visualizar_voo.py --seed 43 --quadros   # quadros para vídeo (resultados_ros/demo_seed43.mp4)
 python3 tools/intervalos.py                  # IC 95% por voo (bootstrap) a partir do CSV já gravado
 python3 tools/cenarios_pvh.py                # cenários II e III de "Porto Velho" -> resultados_porto_velho/cenarios_pvh.json
-python3 -m pytest -q                         # 13 testes; pule a regressão lenta com  -m "not lento"
+python3 tools/baixar_sentinel2.py --centro -8.762 -63.885 --lado_km 8 --tile 20LLR     --ref 2024-07-31 --cam 2025-08-27 --saida mapas_reais/pvh_s2_seca2024_seca2025   # mapa REAL (Sentinel-2)
+python3 tools/calibrar.py --n 100 --mapa mapas_reais/pvh_s2_seca2024_seca2025 --saida X/qhat.json --est n_reloc=3 raio_max_rastreio=180
+python3 tools/avaliar.py --n 50 --mapa mapas_reais/... --qhat X/qhat.json --saida X --est n_reloc=3 raio_max_rastreio=180 [--altitude 120]
+python3 tools/replay_voo.py --voo voos/voo01 --mapa ... --qhat ... --est n_reloc=3 raio_max_rastreio=180   # voo real gravado
+python3 tools/exportar_voo_simulado.py --mapa ... --seed 7 --saida voos/exemplo   # exemplo do formato de gravação
+python3 tools/exportar_web.py                # atualiza web/ (núcleo + mapas + q̂ + métricas)
+python3 tools/rosbridge_simulado.py --mapa ... --qhat ...   # testa a aba "Ao vivo" sem ROS
+python3 -m pytest -q                         # 17 testes; pule a regressão lenta com  -m "not lento"
 ```
 
 Versões verificadas em `requirements.txt` (`pip install -r requirements.txt`). Com outras versões de
 NumPy/SciPy/OpenCV a seed 7 se mantém idêntica, mas algumas seeds variam levemente.
 
-O launch `operacao_real.launch.py` + `mavros_bridge_node` é um **protótipo de bancada**: altitude e FOV
-fixos, sem compensação de inclinação, sem calibração de lente e sem enviar a estimativa de volta à
-controladora. Os detalhes estão na docstring do nó.
+**Operação real (Fase 1 do `TESTE_DRONE.md`: o CSBL só observa):**
+
+```bash
+ros2 launch csbl_ros operacao_real.launch.py fcu_url:=/dev/ttyACM0:921600     mapa_dir:=/caminho/mapa_real qhat_arquivo:=/caminho/qhat.json altitude:=120.0 fov_deg:=49.0
+ros2 bag record -a        # grave tudo para reprocessar depois com tools/replay_voo.py
+```
+
+Sobe MAVROS, `mavros_bridge_node` (câmera USB em thread), `csbl_node` com salvaguardas e rosbridge. Limitações
+conhecidas: altitude e FOV fixos por parâmetro, sem compensação de inclinação, sem calibração de lente no nó e
+sem enviar a estimativa de volta à controladora (detalhes na docstring de `mavros_bridge_node.py`).
 
 Mapa real (duas datas da mesma área, licença aberta). Use outra pasta para não sobrescrever o mapa
 sintético `mapas/porto_velho`:
@@ -111,6 +135,8 @@ Os arquivos `voo_seed*.csv`, `resumo_seed*.json`, `comparacao_ros_vs_offline.jso
 | **Erro final ($t = 120\text{ s}$)** | 5,83 m / 5,83 m | 3,14 m / 3,14 m | 6,37 m / 6,64 m |
 | **Concordância de estado exato** | 120/120 (100,0%) | 120/120 (100,0%) | 118/120 (98,3%) |
 | **Concordância de compromisso** | 120/120 (100,0%) | 120/120 (100,0%) | 120/120 (100,0%) |
+
+*Revalidação em 26/11/2026* (WSL2, Jazzy, 3×, avaliador comparando com a verdade do mesmo instante): erro mediano 5,25 / 4,78 / 15,60 m e 120/120, 119/120, 120/120 estados iguais ao offline nas seeds 7, 20 e 43 (`resultados_ros/comparacao_ros_vs_offline_wsl_jazzy.json`).
 
 ## Modelo e hipóteses
 

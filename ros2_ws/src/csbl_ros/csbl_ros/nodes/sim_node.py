@@ -14,6 +14,7 @@ from __future__ import annotations
 import math
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from builtin_interfaces.msg import Time
 from geometry_msgs.msg import PoseStamped, TransformStamped
 from nav_msgs.msg import OccupancyGrid, Odometry, Path
@@ -23,7 +24,7 @@ from tf2_ros.static_transform_broadcaster import StaticTransformBroadcaster
 
 from csbl_ros.core import MapaGeo, ParamsSim, Simulador
 from csbl_ros.nodes.ros_util import (QOS_MAPA, imagem_para_msg, pasta_share, quat_de_yaw,
-                                    satelite_para_occupancy, tempo_msg)
+                                    satelite_para_occupancy, tempo_msg, timer_estavel)
 
 
 class SimNode(Node):
@@ -73,8 +74,8 @@ class SimNode(Node):
         self.tf_static.sendTransform(t)
 
         self._publicar_mapa()
-        self.create_timer(5.0, self._publicar_mapa)
-        self.create_timer(p.dt / max(g("fator_tempo"), 1e-3), self._passo)
+        timer_estavel(self, 5.0, self._publicar_mapa)
+        timer_estavel(self, p.dt / max(g("fator_tempo"), 1e-3), self._passo)
         self.get_logger().info(
             f"mapa '{self.mapa.nome}' {self.mapa.largura_m / 1000:.1f} x {self.mapa.altura_m / 1000:.1f} km, "
             f"início sorteado (seed {g('seed')}), GNSS: {janelas or 'indisponível o voo todo'}")
@@ -139,7 +140,7 @@ def main(args=None):
     n = SimNode()
     try:
         rclpy.spin(n)
-    except (KeyboardInterrupt, SystemExit):
+    except (KeyboardInterrupt, SystemExit, ExternalShutdownException):
         pass
     finally:
         n.destroy_node()

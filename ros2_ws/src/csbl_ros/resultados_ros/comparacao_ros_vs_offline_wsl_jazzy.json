@@ -1,0 +1,68 @@
+{
+ "seed_7": {
+  "ros2": {
+   "imagens": 120,
+   "falso_compromisso": 0.0,
+   "falso_compromisso_map_pontual": 0.31666666666666665,
+   "disponibilidade": 0.43333333333333335,
+   "erro_mediano_comprometido": 5.251349680065786,
+   "erro_rmse_comprometido": 5.199601848997966,
+   "erro_p95_comprometido": 6.589796071170815,
+   "erro_final_m": 5.832625796326427,
+   "t_primeira_localizacao": 69.0
+  },
+  "offline": {
+   "falso_compromisso": 0.0,
+   "disponibilidade": 0.43333333333333335,
+   "erro_mediano_comprometido": 5.251349680057292,
+   "t_primeira_localizacao": 69.00000000000036
+  },
+  "imagens_ros": 120,
+  "mesmo_estado": "120/120",
+  "mesmo_compromisso": "120/120"
+ },
+ "seed_20": {
+  "ros2": {
+   "imagens": 120,
+   "falso_compromisso": 0.0,
+   "falso_compromisso_map_pontual": 0.20833333333333334,
+   "disponibilidade": 0.4083333333333333,
+   "erro_mediano_comprometido": 4.7842553129892975,
+   "erro_rmse_comprometido": 5.155332384610857,
+   "erro_p95_comprometido": 7.911332169780347,
+   "erro_final_m": 3.144357893254952,
+   "t_primeira_localizacao": 44.0
+  },
+  "offline": {
+   "falso_compromisso": 0.0,
+   "disponibilidade": 0.4,
+   "erro_mediano_comprometido": 4.7537943422934035,
+   "t_primeira_localizacao": 44.000000000000355
+  },
+  "imagens_ros": 120,
+  "mesmo_estado": "119/120",
+  "mesmo_compromisso": "119/120"
+ },
+ "seed_43": {
+  "ros2": {
+   "imagens": 120,
+   "falso_compromisso": 0.0,
+   "falso_compromisso_map_pontual": 0.1,
+   "disponibilidade": 0.5833333333333334,
+   "erro_mediano_comprometido": 15.600783185562179,
+   "erro_rmse_comprometido": 22.708195362934813,
+   "erro_p95_comprometido": 43.616844422690434,
+   "erro_final_m": 6.389221339918389,
+   "t_primeira_localizacao": 51.0
+  },
+  "offline": {
+   "falso_compromisso": 0.0,
+   "disponibilidade": 0.5833333333333334,
+   "erro_mediano_comprometido": 15.57452537121673,
+   "t_primeira_localizacao": 51.000000000000455
+  },
+  "imagens_ros": 120,
+  "mesmo_estado": "120/120",
+  "mesmo_compromisso": "120/120"
+ }
+}

@@ -30,11 +30,12 @@ import threading
 import cv2
 import numpy as np
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from sensor_msgs.msg import Image, Imu, NavSatFix
 
-from csbl_ros.nodes.ros_util import imagem_para_msg, quat_de_yaw
+from csbl_ros.nodes.ros_util import imagem_para_msg, quat_de_yaw, timer_estavel
 
 
 def rotacionar_corpo_para_enu(ax: float, ay: float, az: float, q) -> tuple[float, float, float]:
@@ -99,7 +100,7 @@ class MavrosBridgeNode(Node):
                 self._rodando = True
                 self._thread = threading.Thread(target=self._ler_camera, daemon=True)
                 self._thread.start()
-            self.create_timer(1.0 / max(float(g("taxa_img_hz")), 0.1), self._publicar_quadro)
+            timer_estavel(self, 1.0 / max(float(g("taxa_img_hz")), 0.1), self._publicar_quadro)
             self.get_logger().info(f"ponte MAVROS + câmera USB ativa (device={dev}, {self.cam_px}x{self.cam_px} px)")
         else:
             self.get_logger().info("ponte MAVROS ativa (usando tópico /camera/image_raw externo)")
@@ -167,7 +168,7 @@ def main(args=None):
     n = MavrosBridgeNode()
     try:
         rclpy.spin(n)
-    except (KeyboardInterrupt, SystemExit):
+    except (KeyboardInterrupt, SystemExit, ExternalShutdownException):
         pass
     finally:
         n.destroy_node()

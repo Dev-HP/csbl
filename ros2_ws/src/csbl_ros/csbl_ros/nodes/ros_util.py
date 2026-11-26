@@ -7,11 +7,18 @@ import os
 import numpy as np
 from builtin_interfaces.msg import Time
 from nav_msgs.msg import OccupancyGrid
+from rclpy.clock import Clock, ClockType
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Image
 
 QOS_MAPA = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
                       reliability=ReliabilityPolicy.RELIABLE)
+
+
+def timer_estavel(node, periodo_s: float, callback):
+    """Temporizador no relógio MONOTÔNICO: não congela quando a hora do sistema é ajustada para trás
+    (WSL sincronizando com o Windows, NTP ou GPS no computador de bordo)."""
+    return node.create_timer(periodo_s, callback, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
 
 def stamp_s(stamp) -> float:

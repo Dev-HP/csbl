@@ -6,6 +6,7 @@ de autolocalização (marco da 1ª localização, sequência de confirmação e 
 """
 from __future__ import annotations
 
+import bisect
 import csv
 import json
 import math
@@ -14,9 +15,12 @@ import time
 
 import numpy as np
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from geometry_msgs.msg import PoseStamped
 from rclpy.node import Node
 from std_msgs.msg import Float64, String
+
+from csbl_ros.nodes.ros_util import timer_estavel
 
 COMPROMETIDO = ("LOCALIZADO", "RASTREANDO", "GNSS")
 
@@ -38,6 +42,7 @@ class AvaliadorNode(Node):
         self.w.writerow(["t", "estado", "raio", "erro_est", "erro_map", "x", "y", "est_x", "est_y", "lat", "lon",
                          "seguidas", "q_hat", "area_m2", "n_hipoteses", "score_max", "sigma_pos_m"])
         self.gt = None
+        self.gt_t, self.gt_xy = [], []          # histórico da verdade por instante (tempo do carimbo)
         self.linhas = []
         self.quadros = []
         self.transicoes = []
@@ -47,16 +52,33 @@ class AvaliadorNode(Node):
         self.create_subscription(PoseStamped, "/ground_truth/pose", self._gt, 50)
         self.create_subscription(String, "/csbl/estado", self._estado, 10)
         self.pub_erro = self.create_publisher(Float64, "/csbl/erro", 10)
-        self.create_timer(10.0, self._log)
+        timer_estavel(self, 10.0, self._log)
         self.get_logger().info(f"gravando em {self.arq_csv}")
 
     def _gt(self, m: PoseStamped):
-        self.gt = (m.pose.position.x, m.pose.position.y)
+        t = m.header.stamp.sec + m.header.stamp.nanosec * 1e-9
+        if self.gt_t and t < self.gt_t[-1]:      # tempo voltou (novo voo): recomeça o histórico
+            self.gt_t, self.gt_xy = [], []
+        self.gt_t.append(t)
+        self.gt_xy.append((m.pose.position.x, m.pose.position.y))
+        if len(self.gt_t) > 6000:
+            del self.gt_t[:1000], self.gt_xy[:1000]
+        self.gt = self.gt_xy[-1]
+
+    def _verdade_em(self, t):
+        """Verdade no instante t da imagem (a mais próxima no histórico). Antes usava a última recebida,
+        que já está adiantada quando o estimador termina de processar a imagem."""
+        if not self.gt_t:
+            return None
+        i = bisect.bisect_left(self.gt_t, t)
+        cand = [j for j in (i - 1, i) if 0 <= j < len(self.gt_t)]
+        return self.gt_xy[min(cand, key=lambda j: abs(self.gt_t[j] - t))]
 
     def _estado(self, m: String):
         if self.gt is None:
             return
         d = json.loads(m.data)
+        self.gt = self._verdade_em(float(d["t"]))
         ex, ey = d["est_xy"]
         mx, my = d["map_xy"]
         e = math.hypot(ex - self.gt[0], ey - self.gt[1])
@@ -168,7 +190,7 @@ def main(args=None):
     n = AvaliadorNode()
     try:
         rclpy.spin(n)
-    except (KeyboardInterrupt, SystemExit):
+    except (KeyboardInterrupt, SystemExit, ExternalShutdownException):
         pass
     finally:
         n.finalizar()

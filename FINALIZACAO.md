@@ -40,10 +40,10 @@ Levantamento e finalização de 18/11/2026. `[x]` = feito e verificado, `[ ]` = 
 - [x] C4. `mavros_bridge_node`: câmera em thread (sempre o quadro mais recente, carimbo da captura), cabeçalho
       copiado em vez de compartilhado, docstring correta sobre a gravidade e aviso de limitações na inicialização.
       **Continuam como limitações conhecidas:** altitude/FOV fixos, sem compensação de inclinação, sem retorno ao FCU.
-- [ ] C5. `sim_node` carimba tempo simulado sem publicar `/clock` (sem `use_sim_time`).
+- [x] C5. Temporização do `sim_node`: em vez de `/clock`, os temporizadores usam relógio monotônico (imune a ajustes de hora); as mensagens continuam com o tempo simulado.
 - [x] C6. Testes: 13/13 (novos: NCC com pico na célula certa, estimador sem acesso à verdade, voo curto, regressão seed 7).
 - [x] C7. `requirements.txt` com as versões verificadas; CI usa esse arquivo.
-- [ ] C8. Nada disso foi executado em ROS 2 nesta máquina (Windows, sem ROS): rodar `colcon build` e o `demo.launch.py`.
+- [x] C8. Executado em ROS 2 Jazzy (WSL2) em 26/11/2026: build, testes (16 + 1 pulado sem Node), demo, seeds 7/20/43 = offline, rosbridge com a Estação web.
 - [?] C9. E-mail do mantenedor em `package.xml`/`setup.py` é placeholder (`helio@example.com`).
 - [?] C10. `resultados_ros/voo_20261118_005505.csv` está vazio (só cabeçalho).
 
@@ -53,29 +53,25 @@ Levantamento e finalização de 18/11/2026. `[x]` = feito e verificado, `[ ]` = 
 - [x] D2. Tailwind compilado (`npm run build:css` → `web/assets/tailwind.css`); estilos idênticos aos do CDN.
 - [x] D3. Rodapé avisa que é simulação em JS, que o mapa é sintético e que a camada Esri é ilustrativa.
 
-## F. Estação web reformulada (EM ANDAMENTO — pausada em 18/11/2026)
+## F. Estação web reformulada
 
-Feito e verificado no navegador: `web/index.html` roda o núcleo Python real (Pyodide) sobre Sentinel-2 de
-Porto Velho; simulação com cenários, waypoint, sequestro, GNSS manual, reinício da crença, câmera, crença,
-Cₖ, hipóteses, gráficos, métricas, critérios e caixa-preta conferidos (rio → localiza em 64 s; sequestro →
-falso compromisso de 8 s registrado e recuperação). `descrever_conjunto` vetorizado (0/720 imagens diferentes).
-A demo antiga virou `web/demo.html`.
+- [x] `web/index.html` roda o núcleo Python real (Pyodide) sobre Sentinel-2 de Porto Velho; demo antiga em `web/demo.html`.
+- [x] Aba "Ao vivo": testada com o rosbridge real (ROS 2 Jazzy) — erro por instante idêntico ao `avaliador_node`.
+- [x] Aba "Validação": "Conferir 3 voos" — navegador = Python nativo (sementes 3, 7 e 10).
+- [x] Aba "Analisar voo": `replay_web.json` de exemplo; métricas JS = resumo do Python.
+- [x] `operacao_real.launch.py`: MAVROS (`fcu_url`), ponte, câmera, CSBL com salvaguardas e rosbridge.
+- [x] `TESTE_DRONE.md` completo (tabela A–E, 120 m, α = 0,02, ROS validado).
+- [x] `test/test_web.py` (Node × Python; cópia do núcleo idêntica).
 
-- [ ] Aba "Ao vivo": testar com `tools/rosbridge_simulado.py` e depois com ROS real.
-- [ ] Aba "Validação": rodar "Conferir 3 voos" (navegador × Python nativo).
-- [ ] Aba "Analisar voo": testar com `replay_web.json` e com o registro exportado da simulação.
-- [ ] `operacao_real.launch.py`: argumento `rosbridge:=true`.
-- [ ] `TESTE_DRONE.md`: preencher os marcadores RESULTADOS_MAPA_REAL (tabela A–E, 120 m, α = 0,02).
-- [ ] `test/test_web.py`: métricas JS (Node) × Python; cópia `web/py/csbl_ros` idêntica ao núcleo.
-- [ ] Workflow do Pages: incluir `web/py` e `web/dados`; commit de tudo.
+## G. ROS 2 nesta máquina
 
-## G. ROS 2 nesta máquina (próximo passo)
-
-WSL2 com Ubuntu 24.04 tem ROS 2 Jazzy Desktop (apt), colcon, RViz2 e NumPy/SciPy/OpenCV.
-Faltam `ros-jazzy-rosbridge-suite` e `ros-jazzy-mavros` (exigem `sudo`).
+- [x] rosbridge e MAVROS instalados (apt, como root via WSL, com autorização do usuário em 26/11/2026).
+- [x] `colcon build` e 16 testes + 1 pulado (sem Node) no WSL; demo a 3× com taxas corretas; seeds 7/20/43 = offline.
+- [x] Corrigidos: temporizadores congelando com ajuste de relógio, verdade fora de instante no avaliador,
+      `ExternalShutdownException` no encerramento.
 
 ## E. Publicação
 
-- [?] E1. Visibilidade do repositório (público/privado) e `gh auth login`.
+- [?] E1. Visibilidade do repositório (público/privado) e `gh auth login` — ÚNICO passo de software pendente.
 - [?] E2. Manter `CLAUDE.md` e `PROMPT_CLAUDE_CODE.md` no repositório público?
 - [ ] E3. Anexar os PDFs do artigo a uma *release*.

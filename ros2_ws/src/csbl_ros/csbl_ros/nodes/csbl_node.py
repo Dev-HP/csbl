@@ -18,6 +18,7 @@ import math
 import os
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped
 from nav_msgs.msg import OccupancyGrid, Odometry, Path
 from rclpy.node import Node
@@ -46,6 +47,8 @@ class CsblNode(Node):
         dp("alpha", 0.10)
         dp("r_compromisso", 60.0)
         dp("n_consecutivos", 3)
+        dp("n_reloc", 1)                  # salvaguarda: 1 = comportamento publicado; 3 = recomendado em campo
+        dp("raio_max_rastreio", 0.0)      # salvaguarda: 0 = sem limite (publicado); 180 m = recomendado
         dp("altitude", 300.0)
         dp("fov_deg", 60.0)
         dp("publicar_crenca", True)
@@ -58,6 +61,7 @@ class CsblNode(Node):
             self.get_logger().warn(f"sem q̂ calibrado ({qarq}); usando massa fixa 1−α. Rode tools/calibrar.py.")
         p = ParamsEst(celula_m=g("celula_m"), tau=g("tau"), eps=g("eps"), alpha=g("alpha"),
                       r_compromisso=g("r_compromisso"), n_consecutivos=g("n_consecutivos"),
+                      n_reloc=int(g("n_reloc")), raio_max_rastreio=(float(g("raio_max_rastreio")) or None),
                       altitude=g("altitude"), fov_deg=g("fov_deg"))
         self.est = EstimadorCSBL(self.mapa, qhat, p)
         self.pub_crenca_on = g("publicar_crenca")
@@ -204,7 +208,7 @@ def main(args=None):
     n = CsblNode()
     try:
         rclpy.spin(n)
-    except (KeyboardInterrupt, SystemExit):
+    except (KeyboardInterrupt, SystemExit, ExternalShutdownException):
         pass
     finally:
         n.destroy_node()

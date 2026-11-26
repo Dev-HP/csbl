@@ -1,22 +1,24 @@
 # CSBL — validação em mapa real e plano de teste com drone
 
-Situação em 18/11/2026. Este documento separa o que **já foi validado**, o que **ainda é simulação** e o
+Situação em 26/11/2026. Este documento separa o que **já foi validado**, o que **ainda é simulação** e o
 que falta para um teste de campo.
 
-## 1. O que a página web (GCS) faz de verdade
+## 1. Estação web (`web/index.html`)
 
-A página `web/index.html` é uma **demonstração didática**, não uma estação de solo funcional:
+A página antiga (hoje `web/demo.html`, rotulada como demonstração) prometia coisas que não fazia: satélite só
+decorativo, webcam que não chegava ao estimador e foto que "localizava" movendo o drone verdadeiro.
+A Estação atual roda **o mesmo núcleo Python do projeto** no navegador (Pyodide) sobre imagens reais de
+Porto Velho e foi conferida assim:
 
-| Botão / promessa | O que o código faz |
-|---|---|
-| "Satélite Real (Esri)" | Desenha a imagem Esri com 32 % de opacidade **só como fundo**. O casamento usa um mapa procedural de 250×250 px. |
-| "Usar Câmera Real" | Mostra o vídeo da webcam no painel, mas o estimador continua lendo a câmera **simulada**. |
-| "Testar Foto Aérea" | Compara a foto com o mapa procedural por 9 números e **move o drone verdadeiro** para a célula escolhida; qualquer foto "localiza". |
-| Ambiguidade no rio/mata | É **modelada pelo simulador a partir da posição verdadeira** (`inRiver`/`inForest` usam `state.x`) e injetada como ruído nos escores. Em simulação isso é aceitável, mas não surge da imagem. |
-| Garantia conformal | Usa o q̂ do Python com outro modelo de verossimilhança (descritor de 9 valores, células de 40 m): sem garantia. |
+| Aba | O que faz | Verificação |
+|---|---|---|
+| Simulação | drone simulado sem GNSS sobre Sentinel-2 real; cenários, waypoint, sequestro, GNSS manual, reinício da crença, crença/Cₖ/hipóteses, câmera, gráficos, critérios e caixa-preta | rio → AMBÍGUO e localização ao entrar na cidade (t = 64 s); sequestro → falso compromisso registrado e recuperação |
+| Validação | tabela dos experimentos e botão "Conferir 3 voos" | navegador = Python nativo nas sementes 3, 7 e 10 (inclusive a falha da 10) |
+| Analisar voo | lê `replay_web.json` de `tools/replay_voo.py` e dá o veredito | métricas recalculadas em JS = resumo do Python |
+| Ao vivo | assina `/csbl/estado`, `/csbl/crenca` e a verdade via rosbridge | com ROS 2 Jazzy real: erro por instante idêntico ao do `avaliador_node` |
+| Checklist | lista do teste de campo (salva no navegador) | — |
 
-**Conclusão:** a página não deve ser apresentada como operação real. O que funciona de verdade é o
-**núcleo Python** (`ros2_ws/src/csbl_ros/csbl_ros/core`) e as ferramentas abaixo.
+Limitação: a câmera da simulação é uma **outra data do Sentinel-2 (10 m/px)**, não uma câmera de drone.
 
 ## 2. Validação em mapa real (Sentinel-2, Porto Velho)
 
@@ -28,13 +30,47 @@ canto SW −8,79805, −63,92154): a data de referência é o "mapa de satélite
 | `pvh_s2_seca2024_seca2025` | 31/07/2024 | 27/08/2025 | mesma estação, um ano depois |
 | `pvh_s2_seca2024_chuva2023` | 31/07/2024 | 16/11/2023 | outra estação, com nuvens e sombras |
 
-RESULTADOS_MAPA_REAL
+**Resultados** (calibração em 100 voos, avaliação em 50 voos novos de 120 s; IC 95 % por bootstrap de voos;
+`resultados_mapa_real/`):
+
+| Exp. | Câmera | Altura | α | Salvaguardas | Falso compr. CSBL | MAP | Disponib. | Cobertura | Localizados · t mediano | Erro med. |
+|---|---|---|---|---|---|---|---|---|---|---|
+| base | ago/2025 | 300 m | 0,10 | não | 1,2 % [0,2–2,7] | 6,9 % | 90,0 % | 94,4 % | 50/50 · 7 s | 5,0 m |
+| base | nov/2023 | 300 m | 0,10 | não | 2,4 % [0,6–4,6] | 11,1 % | 87,0 % | 92,0 % | 50/50 · 7 s | 5,9 m |
+| A | ago/2025 | 300 m | 0,10 | sim | **0,2 %** | 6,9 % | 88,5 % | 94,4 % | 50/50 · 7 s | 5,0 m |
+| B | nov/2023 | 300 m | 0,10 | sim | **0,4 %** | 11,1 % | 83,1 % | 92,0 % | 50/50 · 7 s | 5,7 m |
+| C | ago/2025 | **120 m** | 0,10 | sim | 0,6 % | 18,4 % | 66,3 % | 92,0 % | 46/50 · 24,5 s | 5,4 m |
+| D | ago/2025 | 300 m | **0,02** | sim | 0 % | 6,9 % | **0 %** | 99,5 % | 0/50 | — |
+| E | nov/2023 | 300 m | **0,02** | sim | 0 % | 11,1 % | **0 %** | 99,2 % | 0/50 | — |
+
+Salvaguardas = `n_reloc = 3` (saltar para longe do KF exige 3 imagens) e `raio_max_rastreio = 180 m`
+(RASTREANDO só com conjunto pequeno). Sem elas, um falso compromisso dura até 30 s a 1–6 km do lugar certo.
+
+Leituras:
+* O CSBL funciona em imagem real: localiza todos os voos em ~7 s a 300 m, com erro mediano de 5–6 m.
+* O falso compromisso que sobra vem do **primeiro** compromisso (ex.: semente 10, a ~3,6 km).
+* α = 0,02 com 100 voos de calibração deixa o conjunto grande demais: o CSBL **nunca** se compromete.
+  Reduzir o risco exige mais voos de calibração ou um casamento de imagens mais forte, não só α menor.
+* A 120 m (limite legal geral), uma imagem sozinha quase não identifica o lugar (Top-1 erra 78 %); a fusão
+  temporal ainda localiza 46/50 voos, mais devagar.
 
 ## 3. Teste de reprocessamento (replay) — pronto
 
 `tools/replay_voo.py` reprocessa um voo gravado (imagens + telemetria) e compara com o GNSS gravado.
 `tools/exportar_voo_simulado.py` gera um voo no mesmo formato a partir do simulador. Verificado: o replay da
 seed 7 reproduz exatamente o resultado publicado (t_loc 69 s, 0 % de falso compromisso, erro mediano 5,25 m).
+O `replay_web.json` gerado abre direto na aba "Analisar voo" da Estação.
+
+## 3b. ROS 2 validado nesta máquina (WSL2, Ubuntu 24.04, Jazzy)
+
+* `colcon build` sem erros; 16 testes aprovados e 1 pulado (o de JavaScript precisa do Node, instalado só no Windows, onde passa) com as bibliotecas do Ubuntu (NumPy 1.26, SciPy 1.11, OpenCV 4.6).
+* `demo.launch.py` a 3×: `/csbl/pose` 30,0 Hz e `/csbl/estado` 3,0 Hz; sementes 7, 20 e 43 iguais ao offline
+  imagem a imagem (120/120, 119/120, 120/120; `resultados_ros/comparacao_ros_vs_offline_wsl_jazzy.json`).
+* Corrigido no caminho: temporizadores no relógio do sistema congelavam quando a hora do WSL era ajustada
+  (agora relógio monotônico, o que também protege o computador de bordo); o avaliador comparava a estimativa
+  com a verdade mais recente em vez da verdade do mesmo instante; nós encerravam com erro no Jazzy.
+* `rosbridge` e `MAVROS` instalados; `operacao_real.launch.py` sobe MAVROS (`fcu_url`), ponte, câmera,
+  estimador com salvaguardas e rosbridge.
 
 ## 4. Plano de teste com drone (em fases, do mais seguro ao mais arriscado)
 

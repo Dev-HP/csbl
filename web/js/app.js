@@ -436,13 +436,32 @@
     }
     return out;
   }
+  $('btnExemplo').addEventListener('click', async () => {
+    try { carregarAnalise(await (await fetch('dados/exemplo_replay_web.json')).json(), 'exemplo (voo simulado gravado, mapa real)'); }
+    catch (e) { $('txtAnalise').textContent = `Não foi possível abrir o exemplo: ${e.message}`; }
+  });
   $('inAnalise').addEventListener('change', async (ev) => {
     const f = ev.target.files[0]; if (!f) return;
     try { carregarAnalise(JSON.parse(await f.text()), f.name); } catch (e) { $('txtAnalise').textContent = `Não foi possível ler: ${e.message}`; }
   });
 
   // ================================================================== AO VIVO (rosbridge)
-  const V = { ws: null, frames: [], eventos: [], verdade: null, overlay: null, mapa: null, img: new Image(), ant: null, falso: false, tloc: null };
+  const V = { ws: null, frames: [], eventos: [], verdade: null, hist: [], overlay: null, mapa: null, img: new Image(), ant: null, falso: false, tloc: null };
+  const stampS = (h) => (h && h.stamp ? h.stamp.sec + h.stamp.nanosec * 1e-9 : null);
+  function guardarVerdade(t, xy) {           // histórico por instante: o erro usa a verdade do MESMO instante da imagem
+    V.verdade = xy;
+    if (t == null) return;
+    if (V.hist.length && t < V.hist[V.hist.length - 1][0]) V.hist = [];
+    V.hist.push([t, xy]); if (V.hist.length > 6000) V.hist.splice(0, 1000);
+  }
+  function verdadeEm(t) {
+    if (!V.hist.length || t == null) return V.verdade;
+    let lo = 0, hi = V.hist.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (V.hist[m][0] < t) lo = m + 1; else hi = m; }
+    const c = [lo - 1, lo].filter((i) => i >= 0 && i < V.hist.length);
+    const i = c.reduce((a, b) => (Math.abs(V.hist[a][0] - t) <= Math.abs(V.hist[b][0] - t) ? a : b));
+    return Math.abs(V.hist[i][0] - t) < 1.0 ? V.hist[i][1] : V.verdade;
+  }
   function mapaVivo() { return V.mapa || (CFG && { ...CFG.mapa.meta, largura_m: CFG.mapa.meta.W * CFG.mapa.meta.res_m, altura_m: CFG.mapa.meta.H * CFG.mapa.meta.res_m }); }
   function eventoVivo(t, tipo, txt, cls) { V.eventos.push({ t, tipo, txt }); $('vivoEventos').insertAdjacentHTML('afterbegin', `<div class="${cls || ''}">${fmt(t, 1)} s · ${tipo} · ${esc(txt)}</div>`); }
   function painelVivo() {
@@ -466,8 +485,9 @@
     const f = { t: d.t, estado: d.estado, raio: d.raio, area: d.area, q: d.q, seguidas: d.seguidas, n_hip: (d.hipoteses || []).length,
       hipoteses: d.hipoteses, est_x: d.est_xy[0], est_y: d.est_xy[1], map_x: d.map_xy[0], map_y: d.map_xy[1],
       lat_est: d.est_latlon ? d.est_latlon[0] : d.lat, lon_est: d.est_latlon ? d.est_latlon[1] : d.lon, score_max: d.score_max };
-    if (V.verdade) {
-      f.gnss_x = V.verdade[0]; f.gnss_y = V.verdade[1];
+    const vd = verdadeEm(d.t);
+    if (vd) {
+      f.gnss_x = vd[0]; f.gnss_y = vd[1];
       f.erro = Math.hypot(f.est_x - f.gnss_x, f.est_y - f.gnss_y); f.erro_map = Math.hypot(f.map_x - f.gnss_x, f.map_y - f.gnss_y);
     }
     V.frames.push(f);
@@ -493,7 +513,7 @@
     if (location.protocol === 'https:' && url.startsWith('ws://') && !/^ws:\/\/(localhost|127\.0\.0\.1)/.test(url)) {
       $('txtVivo').textContent = 'Bloqueado: página em HTTPS não pode abrir ws:// de outra máquina. Abra a página localmente ou use wss://.'; return;
     }
-    Object.assign(V, { frames: [], eventos: [], verdade: null, overlay: null, ant: null, falso: false, tloc: null });
+    Object.assign(V, { frames: [], eventos: [], verdade: null, hist: [], overlay: null, ant: null, falso: false, tloc: null });
     $('vivoEventos').innerHTML = '';
     const ws = new WebSocket(url);
     V.ws = ws;
@@ -511,8 +531,8 @@
       if (m.op !== 'publish') return;
       if (m.topic === '/csbl/estado') aoEstado(JSON.parse(m.msg.data));
       else if (m.topic === '/csbl/crenca') aoCrenca(m.msg);
-      else if (m.msg.latitude != null) { if (m.msg.status && m.msg.status.status >= 0) V.verdade = M.xyDeLatLon(mapaVivo(), m.msg.latitude, m.msg.longitude); }
-      else if (m.msg.pose) V.verdade = [m.msg.pose.position.x, m.msg.pose.position.y];
+      else if (m.msg.latitude != null) { if (m.msg.status && m.msg.status.status >= 0) guardarVerdade(stampS(m.msg.header), M.xyDeLatLon(mapaVivo(), m.msg.latitude, m.msg.longitude)); }
+      else if (m.msg.pose) guardarVerdade(stampS(m.msg.header), [m.msg.pose.position.x, m.msg.pose.position.y]);
     };
     ws.onerror = () => { $('txtVivo').textContent = `falha na conexão com ${url}`; };
     ws.onclose = () => { V.ws = null; $('btnConectar').textContent = 'Conectar'; $('txtVivo').textContent += ' · desconectado'; };

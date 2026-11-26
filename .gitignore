@@ -38,3 +38,6 @@ desktop.ini
 .vscode/
 .idea/
 .claude/
+
+# Documentos pessoais soltos na raiz (não fazem parte do projeto)
+/*.pdf

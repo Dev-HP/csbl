@@ -18,10 +18,18 @@ Leia primeiro `README.md` (raiz) e `ros2_ws/src/csbl_ros/README.md`.
 
 ## Tarefas Concluídas e Verificadas
 1. ✅ **Ambiente e Dependências:** `package.xml` atualizado com `builtin_interfaces`.
-2. ✅ **Testes do núcleo:** `pytest -q` com 13/13 testes passando (inclui regressão da seed 7; em 18/11/2026 eram 9).
-3. ✅ **Build:** `colcon build --symlink-install` validado sem erros.
+2. ✅ **Testes:** `pytest -q` com 17/17 no Windows; no WSL 16 + 1 pulado (o teste JS precisa do Node).
+3. ✅ **Build:** `colcon build --symlink-install` validado sem erros (26/11/2026, WSL2 Ubuntu 24.04, ROS 2 Jazzy, em `~/csbl_ws` com link para o pacote).
 4. ✅ **Execução (`demo.launch.py`):** `/csbl/pose` a 10,00 Hz, `/csbl/estado` a 1,00 Hz e transição `PROCURANDO` -> `AMBIGUO` -> `LOCALIZADO` em `t = 51,0 s` (seed 43).
 5. ✅ **RViz:** todos os 8 displays de `rviz/csbl.rviz` verificados (incluindo QoS `Transient Local` em `/mapa/satelite`).
 6. ✅ **Vídeo da demo:** `resultados_ros/demo_seed43.mp4` gerado a partir dos 120 quadros da `seed=43`.
 7. ✅ **Mais voos via ROS:** seeds 7 (`t_loc = 69,0 s`), 20 (`t_loc = 44,0 s`) e 43 (`t_loc = 51,0 s`) executadas e confrontadas com `resultados/avaliacao_por_imagem.csv` (`0,0%` de falso compromisso e `100%` de concordância de compromisso).
 8. ✅ **Documentação:** `README.md` (raiz) e `ros2_ws/src/csbl_ros/README.md` atualizados com os números medidos e seção redigida para o artigo.
+9. ✅ **Mapa real:** Sentinel-2 de Porto Velho (`tools/baixar_sentinel2.py`); experimentos base e A–E em `resultados_mapa_real/` (ver `TESTE_DRONE.md`).
+10. ✅ **Salvaguardas:** `ParamsEst.n_reloc` e `raio_max_rastreio` (desligadas por padrão = resultados publicados).
+11. ✅ **ROS revalidado:** temporizadores em relógio monotônico, avaliador com verdade do mesmo instante, encerramento limpo no Jazzy; seeds 7/20/43 = offline.
+12. ✅ **Estação web:** `web/` roda o núcleo via Pyodide; cópia do núcleo em `web/py` conferida por `test/test_web.py` (regerar com `tools/exportar_web.py` após mudar o núcleo).
+
+## Pendente (depende de campo)
+- Voo real da Fase 1 (`TESTE_DRONE.md`): gravar, reprocessar com `tools/replay_voo.py`, calibrar q̂ com voos reais.
+- Publicar no GitHub (repositório ainda não criado; `gh auth login`).
