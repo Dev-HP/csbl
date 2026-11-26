@@ -13,59 +13,52 @@ Projeto de pesquisa (IFRO) — Hélio Paulo Leite de Lima.
 
 | Parte | Situação |
 |---|---|
-| Modelagem e experimentos do artigo (KF + protótipo CSBL) | ✅ `artigo/`, resultados reproduzíveis |
+| Modelagem e experimentos do artigo (KF + protótipo CSBL) | ✅ `artigos/disciplina/`, resultados reproduzíveis; artigo IEEE em `artigos/ieee/` |
 | Núcleo do CSBL com câmera real simulada (NCC cross-view sobre mapa de satélite) | ✅ `ros2_ws/src/csbl_ros/csbl_ros/core/`, 17/17 testes aprovados (regressão da seed 7, replay, web) |
 | Estudo de caso "Porto Velho" (**mapa sintético** com topônimos reais) | ✅ cenários II e III reproduzíveis por `tools/cenarios_pvh.py`; cenário I só tem o registro ROS 2 |
 | Intervalos de confiança por voo (bootstrap) | ✅ `tools/intervalos.py` → `resultados*/intervalos_confianca.json` |
 | Calibração conformal e avaliação em 50 voos | ✅ `tools/calibrar.py`, `tools/avaliar.py` |
 | Pacote ROS 2 (sim + estimador + avaliador + launch + RViz) | ✅ timestamp `builtin_interfaces/msg/Time` (`self.sim.t`) e `OnProcessExit` (`duracao_s:=120.0`) |
 | **Validação ROS 2 (seeds 7, 20 e 43) e vídeo da demo** | ✅ `resultados_ros/`; revalidado em 26/11/2026 no WSL2 (Ubuntu 24.04, Jazzy): 120/120, 119/120 e 120/120 imagens iguais ao offline |
-| Mapa REAL (Sentinel-2, duas datas) | ✅ Porto Velho: 50/50 voos localizados; **Vilhena (RO)**: 48/50 e 0 % de falso compromisso; ver `TESTE_DRONE.md` |
+| Mapa REAL (Sentinel-2, duas datas) | ✅ Porto Velho: 50/50 voos localizados; **Vilhena (RO)**: 48/50 e 0 % de falso compromisso; ver [`docs/TESTE_DRONE.md`](docs/TESTE_DRONE.md) |
 | Salvaguardas do estimador (`n_reloc`, `raio_max_rastreio`) | ✅ opcionais (padrão = publicado); falso compromisso 1,2 % → 0,2 % no mapa real |
 | Estação web (`web/`) com o núcleo real no navegador | ✅ simulação, análise de voo, monitor ao vivo (rosbridge), validação e checklist |
-| Operação real (`operacao_real.launch.py`: MAVROS + câmera + CSBL + rosbridge) | 🟡 pronta para a Fase 1 (só observa); falta voo real — `TESTE_DRONE.md` |
+| Operação real (`operacao_real.launch.py`: MAVROS + câmera + CSBL + rosbridge) | 🟡 pronta para a Fase 1 (só observa); falta voo real — [`docs/TESTE_DRONE.md`](docs/TESTE_DRONE.md) |
 | Mapa real de GeoTIFF próprio (ex.: ortomosaico do voo de mapeamento) | ⬜ ferramenta pronta (`tools/preparar_mapa_geotiff.py`) |
 
 ## 2. Estrutura
 
+Mapa completo, com o papel de cada pasta e as convenções seguidas: [`docs/ESTRUTURA.md`](docs/ESTRUTURA.md).
+
 ```
 ./
-├── README.md                     este arquivo
-├── LICENSE                       MIT
-├── CLAUDE.md                     tarefas e regras de validação do projeto
-├── PROMPT_CLAUDE_CODE.md         texto pronto para colar no Claude Code
-├── TESTE_DRONE.md                validação em mapa real e plano do teste com drone
-├── FINALIZACAO.md                checklist da finalização técnica
-├── .github/workflows/
-│   ├── pages.yml                 publica web/ no GitHub Pages (push na main)
-│   └── testes.yml                pytest do núcleo e da parte web (sem ROS)
-├── web/                          Estação CSBL (GitHub Pages)
-│   ├── index.html, js/           interface (simulação, análise, ao vivo, validação, checklist)
-│   ├── py/                       sessao.py + cópia do núcleo (gerada por tools/exportar_web.py)
-│   ├── dados/                    mapa Sentinel-2 de Porto Velho, tabelas q̂, configurações e métricas
-│   └── demo.html                 simulação didática antiga (rotulada como demonstração)
-├── artigo/                       experimentos do artigo
-│   ├── exp1_kalman.py            Tabela 1 (KF com falha do GNSS)
-│   ├── csbl.py                   Tabela 2 (protótipo CSBL, verossimilhança sintética)
-│   ├── figs.py, diagrama_simulink.py, fig/
-│   └── csbl_results_*.json
-└── ros2_ws/src/csbl_ros/         pacote ROS 2 da demo (README próprio)
-    ├── csbl_ros/core/            mapa, câmera, cross-view, grade, conformal, KF6, simulador, estimador
-    ├── csbl_ros/nodes/           sim_node, csbl_node, avaliador_node, ros_util
-    ├── launch/demo.launch.py, config/params.yaml, config/qhat_sintetico.json, rviz/csbl.rviz
-    ├── mapas/sintetico/          mapa de 4 km x 4 km (referência + textura de "outra data")
-    ├── tools/                    gerar_mapa, calibrar, avaliar, intervalos, visualizar_voo, preparar_mapa_geotiff,
-    │                             baixar_sentinel2, replay_voo, exportar_voo_simulado, exportar_web,
-    │                             rosbridge_simulado, cenarios_pvh
-    ├── resultados_mapa_real/     experimentos em Sentinel-2 (base, A–E) com IC 95 % por voo
-    ├── resultados/               avaliacao.json, CSV por imagem (50 voos), voo_seed43.png
-    ├── resultados_ros/           demo_seed43.mp4, resumos JSON e CSVs das seeds 7, 20 e 43 via ROS 2
-    └── test/                     pytest (17 testes; o de regressão leva alguns segundos)
+├── README.md · LICENSE · CITATION.cff · CHANGELOG.md
+├── CLAUDE.md                     regras de validação e tarefas (lido pelo Claude Code)
+├── package.json, package-lock.json   só para compilar o CSS da Estação (Tailwind)
+├── .github/workflows/            pages.yml (publica web/) · testes.yml (pytest do núcleo)
+├── docs/                         documentação
+│   ├── ESTRUTURA.md              mapa do repositório
+│   ├── TESTE_DRONE.md            validação em mapa real e plano do teste com drone
+│   ├── MAPA_IMAGENS.md           origem de cada figura/vídeo (real × sintético)
+│   └── historico/                checklists e notas de sessões anteriores
+├── artigos/
+│   ├── ieee/                     artigo IEEE (IEEEtran): csbl_ieee.tex, figs_ieee.py, fig/
+│   └── disciplina/               artigo da disciplina: exp1_kalman.py (Tab. 1), csbl.py (Tab. 2), fig/
+├── ros2_ws/src/csbl_ros/         pacote ROS 2 (ament_python, README próprio)
+│   ├── csbl_ros/core/            núcleo sem ROS: mapa, câmera, cross-view, grade, conformal, KF6, simulador, estimador
+│   ├── csbl_ros/nodes/           sim_node, csbl_node, avaliador_node, mavros_bridge_node
+│   ├── launch/, config/, rviz/   demo.launch.py, operacao_real.launch.py, params.yaml, q̂ sintético
+│   ├── mapas/                    mapas sintéticos (os Sentinel-2 ficam em mapas_reais/, fora do Git)
+│   ├── tools/                    calibrar, avaliar, intervalos, baixar_sentinel2, replay_voo, visualizar_voo, exportar_web…
+│   ├── resultados*/              resultados gravados (mapa sintético, mapa real, ROS 2, cenários de PVH)
+│   └── test/                     pytest (17 testes)
+└── web/                          Estação CSBL (GitHub Pages): index.html, js/, py/ (cópia do núcleo), dados/, demo.html
 ```
 
-**Como rodar o artigo:** `cd artigo && pip install -r requirements.txt && python exp1_kalman.py && TWIN=1.0 python csbl.py && python figs.py`
+**Como rodar o artigo da disciplina:** `cd artigos/disciplina && pip install -r requirements.txt && python exp1_kalman.py && TWIN=1.0 python csbl.py && python figs.py`
 (`csbl.py` regrava `csbl_results_*.json`; compare com `git diff`). Para compilar os PDFs:
 `pdflatex -output-directory=build artigo_ieee_csbl_completo.tex` (duas vezes), idem para `secao_porto_velho_csbl.tex`.
+**Artigo IEEE:** `python artigos/ieee/figs_ieee.py` (figuras a partir dos resultados gravados) e, em `artigos/ieee/`, `pdflatex -output-directory=build csbl_ieee.tex` (duas vezes).
 
 **Como rodar a demo ROS 2:** ver `ros2_ws/src/csbl_ros/README.md`.
 
@@ -159,7 +152,7 @@ Quando a crença é unimodal e gaussiana, o CSBL se reduz ao filtro de Kalman.
 
 ---
 
-## 4. Resultados do artigo (pasta `artigo/`)
+## 4. Resultados do artigo da disciplina (`artigos/disciplina/`)
 
 **Tabela 1 — erro de posição na janela sem GNSS (20–45 s), média de 200 execuções**
 
@@ -190,14 +183,14 @@ Com `TWIN = 0,95`, o filtro MAP cai para 1,5% e o CSBL fica em 0,4%. O tempo med
 
 | Símbolo | Valor | Onde |
 |---|---|---|
-| Δt | 0,1 s | `artigo/exp1_kalman.py` |
-| janela sem GNSS | 20 s – 45 s | `artigo/exp1_kalman.py` (`out`) |
-| bₐ, σₐ | [0,03; −0,02], 0,05 | `artigo/exp1_kalman.py` |
-| σ_GNSS, σ_visual | 2 m, 3 m | `artigo/exp1_kalman.py` (`sg`, `sv`) |
-| limiar de gating | 9,21 (χ²₂, 99%) | `artigo/exp1_kalman.py` |
-| célula da grade δ | 10 m | `artigo/csbl.py` (`cell`) |
-| ε, σ_obs, falsos matches | 0,02, 25 m, 15% | `artigo/csbl.py` |
-| α, r | 0,10, 30 m | `artigo/csbl.py` (`ALPHA`, `R_COMMIT`) |
+| Δt | 0,1 s | `artigos/disciplina/exp1_kalman.py` |
+| janela sem GNSS | 20 s – 45 s | `artigos/disciplina/exp1_kalman.py` (`out`) |
+| bₐ, σₐ | [0,03; −0,02], 0,05 | `artigos/disciplina/exp1_kalman.py` |
+| σ_GNSS, σ_visual | 2 m, 3 m | `artigos/disciplina/exp1_kalman.py` (`sg`, `sv`) |
+| limiar de gating | 9,21 (χ²₂, 99%) | `artigos/disciplina/exp1_kalman.py` |
+| célula da grade δ | 10 m | `artigos/disciplina/csbl.py` (`cell`) |
+| ε, σ_obs, falsos matches | 0,02, 25 m, 15% | `artigos/disciplina/csbl.py` |
+| α, r | 0,10, 30 m | `artigos/disciplina/csbl.py` (`ALPHA`, `R_COMMIT`) |
 
 ---
 
@@ -256,6 +249,12 @@ já está adiantada quando o estimador termina a imagem, o que explica ao menos 
 
 **Parágrafo sugerido para a seção experimental do artigo:**
 > Para validar a viabilidade embarcada em arquitetura orientada a mensagens, o método CSBL foi implementado como um pacote ROS 2 (`csbl_ros`) operando sobre um mosaico aéreo de $4\text{ km} \times 4\text{ km}$ ($4\text{ m/px}$, grade de $200 \times 200$ células de $20\text{ m}$) com dois bairros residenciais idênticos e *domain gap* radiométrico entre a câmera nadir ($1\text{ Hz}$, FOV $60^\circ$) e o mapa de referência, fundido à odometria inercial/visual a $10\text{ Hz}$ via Filtro de Kalman de 6 estados. Em 50 voos de teste independentes ($6.000$ quadros, após calibração conformal em 100 voos com $\alpha = 0{,}10$ e $r = 60\text{ m}$), o casamento direto *cross-view* Top-1 e o filtro bayesiano MAP pontual apresentaram taxas de falso compromisso de $24{,}6\%$ e $9{,}5\%$, respectivamente (com erros superiores a $3{,}1\text{ km}$ ao sobrevoar regiões gêmeas), ao passo que o CSBL reduziu o falso compromisso para $0{,}4\%$, mantendo cobertura empírica de $95{,}3\%$, disponibilidade de $73{,}3\%$, erro mediano de $5{,}9\text{ m}$ (percentil 95 de $23{,}8\text{ m}$) e localização global bem-sucedida em $100\%$ dos voos (tempo mediano até o primeiro compromisso de $22\text{ s}$).
+
+## Como citar
+
+Use o botão **"Cite this repository"** do GitHub (lê o [`CITATION.cff`](CITATION.cff)) ou:
+
+> H. P. L. de Lima, "CSBL: relocalização global de VANTs sem GNSS com conjuntos conformais sobre imagens de satélite," 2026. [Online]. Disponível: https://github.com/Dev-HP/csbl
 
 ## 7. Referências principais
 

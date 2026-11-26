@@ -87,7 +87,7 @@ python3 -m pytest -q                         # 17 testes; pule a regressão lent
 Versões verificadas em `requirements.txt` (`pip install -r requirements.txt`). Com outras versões de
 NumPy/SciPy/OpenCV a seed 7 se mantém idêntica, mas algumas seeds variam levemente.
 
-**Operação real (Fase 1 do `TESTE_DRONE.md`: o CSBL só observa):**
+**Operação real (Fase 1 do `docs/TESTE_DRONE.md` na raiz: o CSBL só observa):**
 
 ```bash
 ros2 launch csbl_ros operacao_real.launch.py fcu_url:=/dev/ttyACM0:921600     mapa_dir:=/caminho/mapa_real qhat_arquivo:=/caminho/qhat.json altitude:=120.0 fov_deg:=49.0

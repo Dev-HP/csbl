@@ -4,7 +4,7 @@ Não roda calibração nem avaliação: lê resultados_mapa_real/*, mapas_reais/
 A única medição nova é o tempo de processamento por imagem (seção de implementação), feita
 rodando o estimador em um voo e gravada em fig/tempo_processamento.json.
 
-Uso (na raiz do repositório):  python artigo_ieee/figs_ieee.py
+Uso (na raiz do repositório):  python artigos/ieee/figs_ieee.py
 """
 import csv
 import json
@@ -23,7 +23,7 @@ import numpy as np
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-PKG = os.path.join(AQUI, "..", "ros2_ws", "src", "csbl_ros")
+PKG = os.path.join(AQUI, "..", "..", "ros2_ws", "src", "csbl_ros")
 sys.path.insert(0, PKG)
 from csbl_ros.core import EstimadorCSBL, MapaGeo, ParamsEst, ParamsSim, Simulador, TabelaQhat  # noqa: E402
 from csbl_ros.core.camera import footprint_m, renderizar, retificar  # noqa: E402

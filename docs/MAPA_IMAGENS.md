@@ -7,7 +7,7 @@ alterados; só rótulos e títulos.
 
 Legenda: ✅ compatível · 🔧 corrigida nesta revisão · ℹ️ dado de entrada (não é ilustração)
 
-## Artigo IEEE (`artigo_ieee/fig/`) — geradas por `artigo_ieee/figs_ieee.py`
+## Artigo IEEE (`artigos/ieee/fig/`) — geradas por `artigos/ieee/figs_ieee.py`
 
 | Arquivo | Conteúdo | Origem dos dados | Situação |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Legenda: ✅ compatível · 🔧 corrigida nesta revisão · ℹ️ dado de entr
 | `fig_erro_cdf.pdf` | distribuição do erro (CSBL comprometido × MAP) | `avaliacao_por_imagem.csv` | ✅ nova |
 | `fig_voo_*.png` | cópias das figuras de voo abaixo | — | ✅ |
 
-## Artigo da disciplina (`artigo/fig/`)
+## Artigo da disciplina (`artigos/disciplina/fig/`)
 
 | Arquivo | Problema encontrado | Ação |
 |---|---|---|
@@ -43,7 +43,7 @@ Legenda: ✅ compatível · 🔧 corrigida nesta revisão · ℹ️ dado de entr
 | `resultados_ros/registro_autolocalizacao_pvh.mp4` | **sintético** | mesmo subtítulo "Mosaico Satélite" em todos os quadros | 🔧 subtítulo trocado e faixa em todos os 120 quadros |
 | `resultados_ros/demo_porto_velho.mp4`, `demo_rio_madeira_pvh.mp4`, `demo_gnss15s_pvh.mp4` | **sintético** | sem indicação de mapa sintético | 🔧 faixa em todos os quadros |
 | `resultados_ros/demo_seed43.mp4` | **sintético** (`mapas/sintetico`) | idem | 🔧 faixa "MAPA SINTÉTICO de teste" |
-| `mapas/porto_velho/*.png`, `mapas/sintetico/*.png` | sintéticos | ℹ️ dados de entrada; o README e o `TESTE_DRONE.md` já declaram que são procedurais | — |
+| `mapas/porto_velho/*.png`, `mapas/sintetico/*.png` | sintéticos | ℹ️ dados de entrada; o README e o `docs/TESTE_DRONE.md` já declaram que são procedurais | — |
 | `mapas_reais/*` (local, fora do git) | Sentinel-2 real | ℹ️ | — |
 
 As figuras e vídeos de `resultados_porto_velho/` e os vídeos de `resultados_ros/` vieram prontos (o script
@@ -62,7 +62,7 @@ recodificados em H.264 com os mesmos 120 quadros a 8 fps.
 ## Como regenerar
 
 ```
-python artigo_ieee/figs_ieee.py                                   # figuras do artigo IEEE
+python artigos/ieee/figs_ieee.py                                   # figuras do artigo IEEE
 cd ros2_ws/src/csbl_ros/tools
 python visualizar_voo.py --seed 43                                # sintético
 python visualizar_voo.py --seed 10 --mapa ../mapas_reais/pvh_s2_seca2024_seca2025 \

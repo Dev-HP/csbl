@@ -1,3 +1,5 @@
+> **Documento histórico** (sessões de 18 a 26/11/2026), mantido como registro. O estado atual está no [README](../../README.md) e em [docs/ESTRUTURA.md](../ESTRUTURA.md); caminhos citados aqui podem ter mudado (ex.: `artigo/` → `artigos/disciplina/`, `TESTE_DRONE.md` → `docs/TESTE_DRONE.md`).
+
 # Finalização técnica do CSBL — checklist
 
 Levantamento e finalização de 18/11/2026. `[x]` = feito e verificado, `[ ]` = pendente, `[?]` = decisão do autor.
@@ -45,7 +47,7 @@ Levantamento e finalização de 18/11/2026. `[x]` = feito e verificado, `[ ]` = 
 - [x] C7. `requirements.txt` com as versões verificadas; CI usa esse arquivo.
 - [x] C8. Executado em ROS 2 Jazzy (WSL2) em 26/11/2026: build, testes (16 + 1 pulado sem Node), demo, seeds 7/20/43 = offline, rosbridge com a Estação web.
 - [?] C9. E-mail do mantenedor em `package.xml`/`setup.py` é placeholder (`helio@example.com`).
-- [?] C10. `resultados_ros/voo_20261118_005505.csv` está vazio (só cabeçalho).
+- [x] C10. `resultados_ros/voo_20261118_005505.csv` estava vazio (só cabeçalho): removido em 26/11/2026.
 
 ## D. Front-end (`web/`)
 

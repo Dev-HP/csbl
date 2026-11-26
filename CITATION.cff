@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "Se usar este software ou os resultados, cite-o com os metadados abaixo."
+title: "CSBL: relocalização global de VANTs sem GNSS com conjuntos conformais sobre imagens de satélite"
+type: software
+authors:
+  - family-names: "de Lima"
+    given-names: "Hélio Paulo Leite"
+    affiliation: "Instituto Federal de Educação, Ciência e Tecnologia de Rondônia (IFRO), Campus Porto Velho Calama"
+repository-code: "https://github.com/Dev-HP/csbl"
+url: "https://dev-hp.github.io/csbl/"
+license: MIT
+date-released: "2026-11-26"
+keywords:
+  - VANT
+  - navegação sem GNSS
+  - localização visual absoluta
+  - predição conformal
+  - filtro de Bayes
+  - Sentinel-2
+  - ROS 2

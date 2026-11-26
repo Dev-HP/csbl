@@ -1,6 +1,6 @@
 % Artigo IEEE (modelo IEEEtran, conferência) do projeto CSBL.
 % Todos os números vêm de arquivos versionados no repositório; a origem de cada tabela e figura
-% está em comentário ao lado. Figuras: python artigo_ieee/figs_ieee.py (ver MAPA_IMAGENS.md).
+% está em comentário ao lado. Figuras: python artigos/ieee/figs_ieee.py (ver docs/MAPA_IMAGENS.md).
 % Compilar: pdflatex csbl_ieee.tex (duas vezes).
 \documentclass[conference,a4paper]{IEEEtran}
 \IEEEoverridecommandlockouts
@@ -180,7 +180,7 @@ As métricas são calculadas por imagem, com $r = 60$~m como erro aceitável. O 
 \section{Resultados}\label{sec:resultados}
 
 \subsection{Filtro local: viés da IMU e rejeição de medidas}
-Antes do problema global, o KF6 foi avaliado isoladamente (200 execuções de Monte Carlo, GNSS ausente entre 20 e 45~s, medida de posição a 1~Hz com $\sigma = 3$~m e 10\% de \textit{outliers} de 30~m). Na janela sem GNSS, o RMSE foi de 10,51~m com um KF de 4 estados, 3,81~m com o viés no estado, 4,01~m com a medida visual sem rejeição e 1,54~m com rejeição $\chi^2$. Os valores foram reproduzidos rodando de novo \texttt{artigo/exp1\_kalman.py}.
+Antes do problema global, o KF6 foi avaliado isoladamente (200 execuções de Monte Carlo, GNSS ausente entre 20 e 45~s, medida de posição a 1~Hz com $\sigma = 3$~m e 10\% de \textit{outliers} de 30~m). Na janela sem GNSS, o RMSE foi de 10,51~m com um KF de 4 estados, 3,81~m com o viés no estado, 4,01~m com a medida visual sem rejeição e 1,54~m com rejeição $\chi^2$. Os valores foram reproduzidos rodando de novo \texttt{artigos/disciplina/exp1\_kalman.py}.
 
 \subsection{Porto Velho}
 A Tabela~\ref{tab:pvh} resume as sete configurações. A 300~m, o CSBL localizou todos os voos, com tempo mediano de 7~s e erro mediano de 5--6~m, enquanto Top-1 e MAP erravam por mais de 60~m em 7--18\% das imagens. Sem salvaguardas, o falso compromisso foi de 1,2\% (seca) e 2,4\% (chuva). Com elas, caiu para 0,2\% e 0,4\%, ao custo de 1,5 a 4 pontos de disponibilidade.

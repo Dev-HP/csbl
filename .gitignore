@@ -10,7 +10,7 @@ venv/
 node_modules/
 
 # LaTeX (compilação do artigo)
-artigo/build/
+artigos/disciplina/build/
 
 # ROS 2 / colcon (gerados pelo build)
 ros2_ws/build/
@@ -26,7 +26,7 @@ ros2_ws/src/csbl_ros/resultados_replay/
 
 # Saídas temporárias das ferramentas
 ros2_ws/src/csbl_ros/resultados/quadros/
-artigo/*.npy
+artigos/disciplina/*.npy
 
 # Pacote original (o conteúdo já está extraído no repositório)
 *.zip
@@ -43,4 +43,4 @@ desktop.ini
 /*.pdf
 
 # build do artigo IEEE
-artigo_ieee/build/
+artigos/ieee/build/

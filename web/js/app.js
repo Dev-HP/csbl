@@ -560,7 +560,7 @@
       'As salvaguardas (relocalização exige 3 imagens; RASTREANDO só com raio ≤ 180 m) reduzem o falso compromisso em ~5× nos dois pares de datas, com pouca perda de disponibilidade.',
       'Os erros que sobram vêm do primeiro compromisso (ex.: voo semente 10): três conjuntos pequenos seguidos no lugar errado. α menor reduz esse risco à custa de disponibilidade.',
       'A 120 m (limite legal geral), uma imagem sozinha quase nunca identifica o lugar (Top-1 erra ~78%); a fusão temporal ainda localiza a maioria dos voos, mais devagar.',
-      '<span class="text-amber-300">Limitação: a câmera é simulada a partir de outra imagem de satélite (10 m/px); a câmera real de um drone tem outra resolução, perspectiva e iluminação. A validação final exige voos reais (aba Checklist e TESTE_DRONE.md).</span>',
+      '<span class="text-amber-300">Limitação: a câmera é simulada a partir de outra imagem de satélite (10 m/px); a câmera real de um drone tem outra resolução, perspectiva e iluminação. A validação final exige voos reais (aba Checklist e docs/TESTE_DRONE.md).</span>',
     ].map((t) => `<p>• ${t}</p>`).join('');
   }
   async function conferir() {

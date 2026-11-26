@@ -12,7 +12,7 @@ import numpy as np
 
 VERSAO = 1
 
-# Critérios para avançar de fase no teste de campo (TESTE_DRONE.md, Seção 4)
+# Critérios para avançar de fase no teste de campo (docs/TESTE_DRONE.md, Seção 4)
 CRITERIOS = dict(
     falso_compromisso_max=0.0,      # por voo: nenhuma imagem comprometida com erro > r
     erro_mediano_max_m=10.0,        # erro mediano das imagens comprometidas

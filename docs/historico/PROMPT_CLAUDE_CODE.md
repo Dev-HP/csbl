@@ -1,3 +1,5 @@
+> **Documento histórico** (sessões de 18 a 26/11/2026), mantido como registro. O estado atual está no [README](../../README.md) e em [docs/ESTRUTURA.md](../ESTRUTURA.md); caminhos citados aqui podem ter mudado (ex.: `artigo/` → `artigos/disciplina/`, `TESTE_DRONE.md` → `docs/TESTE_DRONE.md`).
+
 Cole o texto abaixo no Claude Code, com esta pasta aberta:
 
 ---

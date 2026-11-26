@@ -4,7 +4,7 @@ No computador de bordo (Raspberry Pi / Jetson com PX4 ou ArduPilot):
   ros2 launch csbl_ros operacao_real.launch.py fcu_url:=/dev/ttyACM0:921600 \\
       mapa_dir:=/caminho/mapa_real qhat_arquivo:=/caminho/qhat.json [camera_device:=0] [altitude:=120.0] [fov_deg:=49.0]
 
-FASE 1 do TESTE_DRONE.md: o CSBL só observa; nada é enviado de volta à controladora.
+FASE 1 do docs/TESTE_DRONE.md: o CSBL só observa; nada é enviado de volta à controladora.
 Grave tudo com:  ros2 bag record -a
 O padrão de mapa_dir é o mapa SINTÉTICO de demonstração: para voar, passe um mapa real da área.
 """
