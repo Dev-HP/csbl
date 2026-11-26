@@ -1,0 +1,42 @@
+{
+ "csv": "resultados_mapa_real/vilhena_salvaguardas/avaliacao_por_imagem.csv",
+ "voos": 50,
+ "imagens": 6000,
+ "B": 5000,
+ "voos_com_falso_compromisso_csbl": 0,
+ "fc_csbl": {
+  "valor": 0.0,
+  "ic95": [
+   0.0,
+   0.0
+  ]
+ },
+ "fc_map": {
+  "valor": 0.0845,
+  "ic95": [
+   0.0347,
+   0.1442
+  ]
+ },
+ "fc_top1": {
+  "valor": 0.124,
+  "ic95": [
+   0.0717,
+   0.1868
+  ]
+ },
+ "disponibilidade": {
+  "valor": 0.7532,
+  "ic95": [
+   0.6653,
+   0.8335
+  ]
+ },
+ "cobertura": {
+  "valor": 0.942,
+  "ic95": [
+   0.893,
+   0.9817
+  ]
+ }
+}

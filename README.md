@@ -20,7 +20,7 @@ Projeto de pesquisa (IFRO) — Hélio Paulo Leite de Lima.
 | Calibração conformal e avaliação em 50 voos | ✅ `tools/calibrar.py`, `tools/avaliar.py` |
 | Pacote ROS 2 (sim + estimador + avaliador + launch + RViz) | ✅ timestamp `builtin_interfaces/msg/Time` (`self.sim.t`) e `OnProcessExit` (`duracao_s:=120.0`) |
 | **Validação ROS 2 (seeds 7, 20 e 43) e vídeo da demo** | ✅ `resultados_ros/`; revalidado em 26/11/2026 no WSL2 (Ubuntu 24.04, Jazzy): 120/120, 119/120 e 120/120 imagens iguais ao offline |
-| Mapa REAL (Sentinel-2 de Porto Velho, duas datas) | ✅ `tools/baixar_sentinel2.py`; 50/50 voos localizados; ver `TESTE_DRONE.md` |
+| Mapa REAL (Sentinel-2, duas datas) | ✅ Porto Velho: 50/50 voos localizados; **Vilhena (RO)**: 48/50 e 0 % de falso compromisso; ver `TESTE_DRONE.md` |
 | Salvaguardas do estimador (`n_reloc`, `raio_max_rastreio`) | ✅ opcionais (padrão = publicado); falso compromisso 1,2 % → 0,2 % no mapa real |
 | Estação web (`web/`) com o núcleo real no navegador | ✅ simulação, análise de voo, monitor ao vivo (rosbridge), validação e checklist |
 | Operação real (`operacao_real.launch.py`: MAVROS + câmera + CSBL + rosbridge) | 🟡 pronta para a Fase 1 (só observa); falta voo real — `TESTE_DRONE.md` |

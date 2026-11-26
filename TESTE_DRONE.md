@@ -54,6 +54,26 @@ Leituras:
 * A 120 m (limite legal geral), uma imagem sozinha quase não identifica o lugar (Top-1 erra 78 %); a fusão
   temporal ainda localiza 46/50 voos, mais devagar.
 
+## 2b. Segunda cidade: Vilhena (RO) — generalização
+
+Para ver se o método vale fora de Porto Velho, o mesmo protocolo foi repetido em **Vilhena (RO)**: malha
+urbana cortada pela BR-364 e cercada de **talhões de soja grandes e uniformes**, sem rio grande. Mapa de
+10/07/2024 e câmera de 25/07/2025 (tile 20LRL, 8×8 km, canto SW −12,77147, −60,17148). Entre as datas, 6 % dos
+blocos de 250 m mudaram muito (lavouras colhidas/plantadas), contra 2 % em Porto Velho.
+
+| Vilhena, 300 m, α = 0,10 | Falso compr. CSBL | MAP | Top-1 | Disponib. | Cobertura | Localizados · t mediano | Erro med. (p95) |
+|---|---|---|---|---|---|---|---|
+| sem salvaguardas | **0,0 %** | 8,5 % | 12,4 % | 77,9 % | 94,2 % | 48/50 · 7 s | 3,4 m (8,7 m) |
+| com salvaguardas | **0,0 %** [0,0–0,0] | 8,5 % [3,5–14,4] | 12,4 % [7,2–18,7] | 75,3 % [66,5–83,4] | 94,2 % [89,3–98,2] | 48/50 · 7 s | 3,3 m (8,3 m) |
+
+Leituras (`resultados_mapa_real/vilhena_*`, figuras em `resultados_mapa_real/figuras_vilhena/`):
+* Generaliza: localiza em ~7 s com erro mediano de ~3 m, e **nenhuma** imagem comprometida em lugar errado.
+* Os 2 voos não localizados (sementes 13 e 43) passaram o tempo todo sobre talhões uniformes (textura média
+  5,0 e 12,7 contra 15,7 do mapa): o CSBL ficou em PROCURANDO/AMBÍGUO, como deve, enquanto o MAP errava 0,4–2 km.
+* O q̂ chegou a ≥ 0,9999 em 49 instantes: em ~10 % dos voos de calibração o drone ainda estava "perdido"
+  ali, e o método alarga o conjunto para manter a garantia — custo em disponibilidade, não em segurança.
+* Limite do método: em áreas grandes e homogêneas (lavoura, água, mata), uma câmera a 300 m não tem o que casar.
+
 ## 3. Teste de reprocessamento (replay) — pronto
 
 `tools/replay_voo.py` reprocessa um voo gravado (imagens + telemetria) e compara com o GNSS gravado.

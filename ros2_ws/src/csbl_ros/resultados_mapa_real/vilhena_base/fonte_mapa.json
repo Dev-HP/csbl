@@ -1,0 +1,22 @@
+{
+ "fonte": "Copernicus Sentinel-2 L2A (produto 'visual', cor real), via AWS Open Data / Earth Search",
+ "licenca": "Copernicus Sentinel data, uso livre com atribuição: 'Contains modified Copernicus Sentinel data'",
+ "referencia": {
+  "data": "2024-07-10",
+  "item": "S2B_20LRL_20240710_0_L2A",
+  "nuvens": 0.000761,
+  "href": "http://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/20/L/RL/2024/7/S2B_20LRL_20240710_0_L2A/TCI.tif"
+ },
+ "camera": {
+  "data": "2025-07-25",
+  "item": "S2B_20LRL_20250725_0_L2A",
+  "nuvens": 0.000542,
+  "href": "http://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/20/L/RL/2025/7/S2B_20LRL_20250725_0_L2A/TCI.tif"
+ },
+ "crs": "EPSG:32720",
+ "centro": [
+  -12.735,
+  -60.135
+ ],
+ "lado_km": 8.0
+}

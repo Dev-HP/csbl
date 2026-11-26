@@ -58,7 +58,11 @@ def ler_recorte(item, lat, lon, lado_m):
             y1 = src.transform.f - math.floor((src.transform.f - (y + lado_m / 2)) / res) * res
             n = int(round(lado_m / res))
             win = from_bounds(x0, y1 - n * res, x0 + n * res, y1, src.transform).round_offsets().round_lengths()
-            rgb = src.read([1, 2, 3], window=win).astype(np.float32)
+            rgb = src.read([1, 2, 3], window=win, boundless=True, fill_value=0).astype(np.float32)
+            if rgb.shape[1:] != (n, n) or win.col_off < 0 or win.row_off < 0 or \
+                    win.col_off + n > src.width or win.row_off + n > src.height:
+                raise SystemExit(f"o recorte de {lado_m / 1000:.1f} km sai do tile {item['id']}: "
+                                 "mude o centro, o tamanho ou o --tile")
             (lon0,), (lat0,) = tr_pts(src.crs, "EPSG:4326", [x0], [y1 - n * res])
             return rgb, res, lat0, lon0, str(src.crs), href
 
