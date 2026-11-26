@@ -41,3 +41,6 @@ desktop.ini
 
 # Documentos pessoais soltos na raiz (não fazem parte do projeto)
 /*.pdf
+
+# build do artigo IEEE
+artigo_ieee/build/

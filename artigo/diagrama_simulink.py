@@ -17,7 +17,7 @@ BLUE_BG = "#f2f6fb"; AREA_EDGE = "#9fb3cc"
 # ---------- moldura tipo janela de modelo ----------
 ax.add_patch(Rectangle((0, -2), 124, 80, fc="#ececec", ec="#888", lw=1.0, zorder=0.1))
 ax.add_patch(Rectangle((0, 74.2), 124, 3.8, fc="#dcdcdc", ec="#888", lw=1.0))
-ax.text(1.2, 76.1, "csbl_kf_gnss_falha.slx  ▸  Modelo principal", fontsize=10, weight="bold", va="center", color=INK)
+ax.text(1.2, 76.1, "Diagrama ilustrativo (estilo Simulink) de exp1_kalman.py  ·  não existe arquivo .slx", fontsize=10, weight="bold", va="center", color=INK)
 ax.text(122.8, 76.1, "Solver: Fixed-step discrete  ·  Ts = 0,1 s  ·  Stop time = 60 s", fontsize=8.5,
         va="center", ha="right", color="#444")
 ax.add_patch(Rectangle((0.6, -1.4), 122.8, 75.2, fc="white", ec="#bbb", lw=0.8, zorder=0.2))

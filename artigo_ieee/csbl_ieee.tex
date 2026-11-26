@@ -1,0 +1,365 @@
+% Artigo IEEE (modelo IEEEtran, conferência) do projeto CSBL.
+% Todos os números vêm de arquivos versionados no repositório; a origem de cada tabela e figura
+% está em comentário ao lado. Figuras: python artigo_ieee/figs_ieee.py (ver MAPA_IMAGENS.md).
+% Compilar: pdflatex csbl_ieee.tex (duas vezes).
+\documentclass[conference,a4paper]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+
+\graphicspath{{fig/}}
+\newcommand{\qh}{\hat{q}}
+\renewcommand{\IEEEkeywordsname}{Palavras-chave}
+
+\begin{document}
+
+\title{Relocalização Global de VANTs sem GNSS com Conjuntos Conformais sobre Imagens Sentinel-2: Validação em Porto Velho e Vilhena (RO) e Implementação em ROS~2}
+
+\author{\IEEEauthorblockN{Hélio Paulo Leite de Lima}
+\IEEEauthorblockA{Instituto Federal de Educação, Ciência e Tecnologia de Rondônia (IFRO)\\
+Campus Porto Velho Calama --- Porto Velho, RO, Brasil}}
+
+\maketitle
+
+% ------------------------------------------------------------------------------------------
+\begin{abstract}
+Quando o GNSS falha, um VANT com câmera nadir pode se relocalizar comparando a imagem com um mapa de satélite, mas em regiões repetitivas ou sem textura o melhor casamento costuma estar errado, e um estimador pontual se compromete com uma posição falsa. Este trabalho apresenta o CSBL (Conformal Set-Based Localization): um filtro de Bayes em grade sobre o mapa, alimentado por correlação cruzada normalizada (NCC) e pela odometria visual-inercial, cujo conjunto de maior densidade posterior tem a massa calibrada por predição conformal no nível da trajetória. O sistema só declara a posição quando esse conjunto calibrado é pequeno; caso contrário, abstém-se. A avaliação usa imagens Sentinel-2 reais de duas datas (mapa e câmera) em Porto Velho e Vilhena (RO), com 100 voos de calibração e 50 voos de teste por configuração e intervalos de confiança por bootstrap de voos. A 300~m de altura, o CSBL localizou 50/50 voos em Porto Velho e 48/50 em Vilhena, com tempo mediano de 7~s e erro mediano de 3,3--5,7~m; o falso compromisso caiu de 6,9--11,1\% (MAP) para 0,2--0,4\% em Porto Velho e de 8,5\% para 0,0\% em Vilhena, com cobertura empírica de 92--94\% para o alvo de 90\%. Os dois voos não localizados atravessaram talhões agrícolas uniformes, onde o sistema se absteve. A implementação em ROS~2 Jazzy reproduz o processamento offline imagem a imagem. A câmera ainda é simulada a partir de outra data do satélite; o protocolo de teste em campo é descrito.
+\end{abstract}
+
+\begin{IEEEkeywords}
+VANT, navegação sem GNSS, localização visual absoluta, predição conformal, filtro de Bayes, Sentinel-2, ROS~2.
+\end{IEEEkeywords}
+
+% ------------------------------------------------------------------------------------------
+\section{Introdução}
+A navegação de VANTs depende do GNSS para conter a deriva dos sensores inerciais. Interferência, bloqueio ou falha do receptor deixam a aeronave sem referência absoluta, e a integração da IMU e da odometria acumula erro sem limite. Uma alternativa é a localização visual absoluta: comparar a imagem de uma câmera apontada para baixo com um mapa georreferenciado de satélite \cite{couturier2021,shetty2019}.
+
+O problema central dessa abordagem não é a precisão quando o casamento acerta, mas o que acontece quando ele erra. Bairros com quadras parecidas, lavouras, água e mata produzem picos de correlação em lugares errados. Um estimador que sempre devolve o melhor ponto (Top-1) ou o máximo a posteriori de um filtro (MAP) acaba entregando ao piloto automático posições a quilômetros da verdade, sem sinal de alerta. Para uso operacional, \emph{abster-se} quando a imagem não identifica o lugar vale mais do que responder sempre.
+
+Este trabalho trata a relocalização como um problema de decisão com garantia estatística. As contribuições são:
+\begin{enumerate}
+\item o CSBL, que combina um filtro de Bayes em grade \cite{burgard1996,thrun2005} com conjuntos conformais \cite{vovk2005,angelopoulos2021} calibrados por índice de imagem ao longo da trajetória, e uma regra explícita de compromisso e abstenção (Seção~\ref{sec:metodo});
+\item a avaliação em imagens Sentinel-2 reais de datas diferentes em duas cidades de perfis distintos, com sete configurações de altura, estação e nível de risco, métricas por imagem e intervalos de confiança por voo (Seções~\ref{sec:protocolo} e \ref{sec:resultados});
+\item uma implementação aberta: núcleo em Python testado, nós ROS~2 cuja saída coincide com a do processamento offline, uma estação web que executa o mesmo núcleo no navegador e uma ferramenta de reprocessamento de voos gravados (Seção~\ref{sec:impl});
+\item um protocolo de teste em campo em fases, do reprocessamento sem risco à malha fechada (Seção~\ref{sec:campo}).
+\end{enumerate}
+
+\textbf{Escopo.} Nenhum voo real foi feito até aqui. Nos experimentos, a imagem da câmera é sintetizada a partir de uma imagem Sentinel-2 de \emph{outra data} do mesmo lugar, o que inclui mudanças reais de vegetação, construções, nuvens e iluminação, mas não a resolução, a perspectiva nem o sensor de uma câmera de drone. As limitações decorrentes estão na Seção~\ref{sec:limites}.
+
+% ------------------------------------------------------------------------------------------
+\section{Trabalhos relacionados}
+A localização visual absoluta de VANTs por casamento com ortofotos ou imagens de satélite é revisada em \cite{couturier2021}; abordagens recentes usam redes treinadas para o casamento entre vistas (\textit{cross-view}) e o fundem com a odometria \cite{shetty2019}. Aqui o foco é outro: controlar a taxa de compromissos errados, e não apenas o erro quando o casamento acerta.
+
+A estimação de posição em grade e por partículas sobre um mapa conhecido é clássica em robótica \cite{burgard1996,dellaert1999,thrun2005}; ela representa naturalmente hipóteses múltiplas, mas a probabilidade posterior depende de um modelo de verossimilhança que, com casamento de imagens, raramente é calibrado. A predição conformal \cite{vovk2005,angelopoulos2021} fornece conjuntos com cobertura garantida sob permutabilidade, sem supor o modelo correto, e foi estendida a séries temporais tratando cada trajetória como uma amostra \cite{stankeviciute2021}. O CSBL usa essa ideia: a garantia não vem da verossimilhança, e sim da calibração empírica da massa do conjunto em voos independentes.
+
+% ------------------------------------------------------------------------------------------
+\section{Método}\label{sec:metodo}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_arquitetura.pdf}
+\caption{Fluxo do CSBL por imagem (1~Hz). A crença $b_k(c)$ é predita pelo deslocamento da odometria, atualizada pela verossimilhança NCC contra o mapa inteiro e resumida no conjunto $C_k$ de massa $\qh_k$ calibrada. O filtro de Kalman de 6 estados (KF6) só é iniciado no primeiro compromisso e propaga a IMU a 10~Hz. A posição verdadeira entra apenas no avaliador.}
+\label{fig:arq}
+\end{figure*}
+
+\subsection{Modelo de movimento e sensores}
+No plano local Leste--Norte, com período $\Delta t = 0{,}1$~s, a aeronave segue o duplo integrador $\mathbf{x}_{k+1} = \mathbf{A}\mathbf{x}_k + \mathbf{B}\mathbf{u}_k$, $\mathbf{x} = [p_x, p_y, v_x, v_y]^\top$. A IMU mede $\mathbf{a}_m = \mathbf{u} + \mathbf{b}_a + \mathbf{n}_a$, com viés $\mathbf{b}_a$ desconhecido; por isso o filtro local é um filtro de Kalman \cite{kalman1960} de 6 estados que inclui $\mathbf{b}_a$, com rejeição de medidas pela distância de Mahalanobis ($\chi^2_2$, 99\%, limiar 9,21). A odometria visual-inercial (VIO) fornece o deslocamento relativo $\Delta\mathbf{p}_k$ entre imagens, com erro de escala e ruído, e não depende do GNSS. Supõe-se altura sobre o solo $h$ conhecida (barômetro ou telêmetro) e rumo $\psi$ medido (bússola).
+
+\subsection{Verossimilhança por casamento de imagens}
+A imagem nadir é girada para norte-para-cima com o rumo medido e reamostrada na resolução do mapa (10~m/px). Mantém-se o maior quadrado interno sem cantos vazios para qualquer rumo: a 300~m, com campo de visão de 60°, a câmera cobre 346~m de chão e o recorte tem $23\times23$~px. A NCC $s_k(\cdot)$ é calculada contra o mapa inteiro por FFT \cite{lewis1995,bradski2000}, reduzida pelo máximo em cada célula $c$ de 20~m e convertida em verossimilhança relativa ao melhor casamento:
+\begin{equation}
+\ell_k(c) = \varepsilon + \exp\!\left(\frac{s_k(c) - \max_{c'} s_k(c')}{\tau}\right),
+\label{eq:lik}
+\end{equation}
+com $\tau = 0{,}08$ e $\varepsilon = 0{,}02$. O piso $\varepsilon$ impede que um falso casamento anule a célula verdadeira, e imagens sem textura (escores parecidos em todo o mapa) quase não alteram a crença. A interface \texttt{likelihood(patch)} $\rightarrow$ matriz da grade foi mantida para trocar a NCC por descritores aprendidos sem mudar o resto do sistema.
+
+\subsection{Filtro de Bayes em grade}
+A crença $b_k$ sobre as células do mapa ($400\times400$ células para um recorte de $8\times8$~km) parte uniforme e evolui por
+\begin{align}
+\bar b_k &= \mathcal{G}_{\sigma_k} * \mathrm{desloc}(b_{k-1}, \Delta\mathbf{p}_k), \quad \sigma_k = 4\,\text{m} + 0{,}05\,\|\Delta\mathbf{p}_k\|, \\
+b_k(c) &\propto \ell_k(c)\, \bar b_k(c),
+\end{align}
+em que $\mathcal{G}_\sigma$ é um núcleo gaussiano. A crença é multimodal por construção: bairros parecidos permanecem como hipóteses separadas até que a trajetória passe por algo que os distinga.
+
+\subsection{Calibração conformal por trajetória}
+Seja $C_k(q)$ o conjunto de maior densidade: as células de maior $b_k$ até acumular massa $q$. O escore de não conformidade da imagem $k$ é a massa necessária para incluir a célula verdadeira $c^*_k$:
+\begin{equation}
+S_k = \sum_{c:\; b_k(c) \ge b_k(c^*_k)} b_k(c).
+\end{equation}
+Em $n$ voos de calibração independentes, com GNSS como verdade, obtém-se $S_k^{(i)}$ para cada índice de imagem $k$ desde o início da busca, e
+\begin{equation}
+\qh_k = \mathrm{Quantil}\!\left(\{S_k^{(i)}\}_{i=1}^{n};\; \tfrac{\lceil (n+1)(1-\alpha)\rceil}{n}\right).
+\end{equation}
+Se os voos de teste e de calibração forem permutáveis, $\mathbb{P}(c^*_k \in C_k(\qh_k)) \ge 1-\alpha$ para cada $k$ \cite{vovk2005,angelopoulos2021}. Calibrar por índice de imagem, e não por imagem isolada, respeita a dependência temporal dentro de um voo \cite{stankeviciute2021}: o voo é a unidade de amostragem.
+
+\subsection{Decisão: compromisso ou abstenção}
+O raio $\rho_k$ é a maior distância entre o MAP e uma célula de $C_k$. O sistema declara LOCALIZADO quando $\rho_k \le r = 60$~m por $n_c = 3$ imagens seguidas no primeiro compromisso (uma basta depois); então inicia ou corrige o KF6 com a posição do MAP. Fora disso, o estado é AMBÍGUO, se $C_k$ tem duas ou mais componentes com massa $\ge 5\%$, ou PROCURANDO. Depois de localizado, se o conjunto cresce (por exemplo, sobre água) mas ainda contém a estimativa do KF6 e tem uma só componente, o estado é RASTREANDO: a IMU e a VIO seguem propagando a posição.
+
+\textbf{Salvaguardas.} A validação em mapa real (Seção~\ref{sec:resultados}) mostrou que um compromisso errado podia persistir em RASTREANDO por até 30~s. Foram acrescentadas duas regras: um salto do MAP para mais de $3r$ da estimativa do KF6 exige $n_{\text{reloc}} = 3$ imagens seguidas, e RASTREANDO exige $\rho_k \le 180$~m. Desligadas por padrão, elas reproduzem os resultados anteriores; ligadas, formam a configuração recomendada.
+
+% ------------------------------------------------------------------------------------------
+\section{Implementação}\label{sec:impl}
+O núcleo (\texttt{csbl\_ros/core}) é Python puro com NumPy, SciPy e OpenCV, sem dependência de ROS, coberto por 17 testes automatizados. Entre eles: o estimador nunca recebe a verdade, a regressão de um voo conhecido e a igualdade entre a cópia do núcleo usada na web e o original. Por imagem, o passo completo (predição, NCC sobre $800\times800$~px, atualização de uma grade $400\times400$, conjunto e decisão) leva mediana de 38~ms (p95 de 43~ms) em um único núcleo de uma CPU x86-64 de notebook, bem abaixo do período de 1~s.
+
+Três nós ROS~2 \cite{macenski2022} separam simulação, estimação e avaliação: \texttt{sim\_node} publica IMU, VIO, câmera e a verdade; \texttt{csbl\_node} publica \texttt{/csbl/pose} (10~Hz), \texttt{/csbl/estado} (1~Hz) e a crença; \texttt{avaliador\_node} é o único que assina a verdade e a compara com a estimativa do mesmo instante. Os temporizadores usam relógio monotônico, para não congelar com ajustes do relógio do sistema. Para operação real, um \textit{launch} sobe MAVROS, uma ponte para a câmera, o estimador com salvaguardas e o rosbridge. A Tabela~\ref{tab:ros} mostra que, no ROS~2 Jazzy (Ubuntu 24.04), o estado do estimador coincide com o offline em 359 de 360 imagens.
+
+\begin{table}[!t]
+\centering
+\caption{ROS~2 Jazzy $\times$ processamento offline (mapa sintético de teste, 120~s por voo).}
+\label{tab:ros}
+% resultados_ros/comparacao_ros_vs_offline_wsl_jazzy.json
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Semente & Estado igual & $t_{\text{loc}}$ (s) & Erro med. (m): ROS / offline & Falso compr. \\
+\midrule
+7  & 120/120 & 69 & 5,25 / 5,25 & 0\% \\
+20 & 119/120 & 44 & 4,78 / 4,75 & 0\% \\
+43 & 120/120 & 51 & 15,60 / 15,57 & 0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A estação de solo é uma página web que roda o mesmo núcleo no navegador via Pyodide \cite{pyodide}, sobre o mapa Sentinel-2 de Porto Velho. Ela simula voos sem GNSS, mostra a crença, o conjunto e as hipóteses, reprocessa voos gravados e, ao vivo, assina os tópicos ROS pelo rosbridge. A ferramenta \texttt{replay\_voo.py} reprocessa um voo real gravado (imagens e telemetria) e compara a saída com o GNSS gravado, que é o primeiro passo do teste em campo.
+
+% ------------------------------------------------------------------------------------------
+\section{Protocolo experimental}\label{sec:protocolo}
+
+\subsection{Mapas reais e câmera}
+Os mapas são recortes de $8\times8$~km do produto Sentinel-2 L2A em cor real (10~m/px) \cite{drusch2012}, obtidos do catálogo público Earth Search e convertidos para tons de cinza (Tabela~\ref{tab:mapas}, Fig.~\ref{fig:mapas}). Para cada cidade, uma data é o mapa conhecido pelo estimador e outra data, do mesmo tile e alinhada pixel a pixel, é o que a câmera ``vê''. Porto Velho tem malha urbana densa, o rio Madeira e igarapés com mata; o par de chuva acrescenta nuvens e sombras. Vilhena tem uma malha urbana cortada pela BR-364 e cercada de talhões agrícolas grandes e uniformes; entre as datas, 6\% dos blocos de 250~m mudaram muito, contra 2\% em Porto Velho.
+
+\begin{table}[!t]
+\centering
+\caption{Pares de imagens Sentinel-2 L2A (EPSG:32720, $800\times800$~px).}
+\label{tab:mapas}
+% mapas_reais/*/fonte.json (fora do git; cópia dos metadados em resultados_mapa_real/vilhena_base/fonte_mapa.json)
+\begin{tabular}{@{}llll@{}}
+\toprule
+Par & Tile & Mapa & Câmera \\
+\midrule
+Porto Velho, seca  & 20LLR & 31/07/2024 & 27/08/2025 \\
+Porto Velho, chuva & 20LLR & 31/07/2024 & 16/11/2023 \\
+Vilhena            & 20LRL & 10/07/2024 & 25/07/2025 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_mapas.pdf}
+\caption{Mapas (a, d) e imagens usadas como câmera (b, c, e), Sentinel-2 L2A em cor real, recortes de $8\times8$~km. Em (c), estação chuvosa, com nuvens e sombras. Em Vilhena (d, e), talhões grandes e uniformes cercam a cidade. Contém dados Copernicus Sentinel modificados (2023--2025).}
+\label{fig:mapas}
+\end{figure*}
+
+A câmera é simulada sobre a imagem da outra data: recorte de $128\times128$~px na posição e rumo verdadeiros, com campo de visão de 60°, leve desfoque e ruído gaussiano ($\sigma = 0{,}03$). O estimador recebe o rumo com erro de 2°. A Fig.~\ref{fig:camera} mostra o efeito da altura: a 120~m, o limite geral no Brasil \cite{anac2017,decea_ica10040}, o recorte retificado tem só $9\times9$~px do mapa de 10~m/px.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_camera.pdf}
+\caption{Imagem simulada da câmera e recorte retificado na resolução do mapa, a 300~m e a 120~m de altura (Porto Velho, câmera de 27/08/2025).}
+\label{fig:camera}
+\end{figure}
+
+\subsection{Voos, calibração e métricas}
+Cada voo dura 120~s sem GNSS, a 12~m/s, partindo de posição e rumo sorteados e com rumo variando suavemente. A IMU tem viés de $(0{,}03; -0{,}02)$~m/s² e ruído de 0,05~m/s²; a VIO tem erro de escala sorteado por voo (desvio de 2\%) e ruído de 2\% do deslocamento. O $\qh_k$ é calibrado com $n = 100$ voos (sementes 10\,000--10\,099) e avaliado em 50 voos novos (sementes 0--49), totalizando 6\,000 imagens por configuração, com $\alpha = 0{,}10$ salvo indicação.
+
+As métricas são calculadas por imagem, com $r = 60$~m como erro aceitável. O \emph{falso compromisso} é a fração de imagens em que o sistema se declara localizado (LOCALIZADO ou RASTREANDO) e erra mais que $r$. Para Top-1 (melhor NCC da imagem atual) e MAP (máximo da crença), que sempre respondem, é a fração de imagens com erro maior que $r$. A \emph{disponibilidade} é a fração de imagens com compromisso, e a \emph{cobertura} é a fração em que $c^*_k \in C_k$. Também são reportados o erro mediano comprometido e o tempo até o primeiro compromisso correto. Como as imagens de um voo são correlacionadas, os intervalos de 95\% vêm de \textit{bootstrap} sobre voos ($B = 5\,000$) \cite{efron1993}.
+
+% ------------------------------------------------------------------------------------------
+\section{Resultados}\label{sec:resultados}
+
+\subsection{Filtro local: viés da IMU e rejeição de medidas}
+Antes do problema global, o KF6 foi avaliado isoladamente (200 execuções de Monte Carlo, GNSS ausente entre 20 e 45~s, medida de posição a 1~Hz com $\sigma = 3$~m e 10\% de \textit{outliers} de 30~m). Na janela sem GNSS, o RMSE foi de 10,51~m com um KF de 4 estados, 3,81~m com o viés no estado, 4,01~m com a medida visual sem rejeição e 1,54~m com rejeição $\chi^2$. Os valores foram reproduzidos rodando de novo \texttt{artigo/exp1\_kalman.py}.
+
+\subsection{Porto Velho}
+A Tabela~\ref{tab:pvh} resume as sete configurações. A 300~m, o CSBL localizou todos os voos, com tempo mediano de 7~s e erro mediano de 5--6~m, enquanto Top-1 e MAP erravam por mais de 60~m em 7--18\% das imagens. Sem salvaguardas, o falso compromisso foi de 1,2\% (seca) e 2,4\% (chuva). Com elas, caiu para 0,2\% e 0,4\%, ao custo de 1,5 a 4 pontos de disponibilidade.
+
+\begin{table*}[!t]
+\centering
+\caption{Porto Velho: 50 voos de teste de 120~s por configuração (6\,000 imagens), $r = 60$~m. Intervalos de 95\% por \textit{bootstrap} de voos.}
+\label{tab:pvh}
+% resultados_mapa_real/{pvh_s2_seca2024_seca2025, pvh_s2_seca2024_chuva2023, A..E}/avaliacao.json e intervalos_confianca.json
+\begin{tabular}{@{}llccc ccc ccc@{}}
+\toprule
+& & & & & \multicolumn{3}{c}{Falso compromisso (\%)} & & & \\
+\cmidrule(lr){6-8}
+Exp. & Câmera & Altura & $\alpha$ & Salvag. & Top-1 & MAP & CSBL & Disponib. (\%) & Cobertura (\%) & Localizados $\cdot$ $t$ med. $\cdot$ erro med. \\
+\midrule
+base & seca  & 300 m & 0,10 & não & 9,9  & 6,9  & 1,2 [0,2--2,7] & 90,0 [86,1--93,3] & 94,4 & 50/50 $\cdot$ 7 s $\cdot$ 5,0 m \\
+base & chuva & 300 m & 0,10 & não & 17,5 & 11,1 & 2,4 [0,6--4,6] & 87,0 [83,3--90,2] & 92,0 & 50/50 $\cdot$ 7 s $\cdot$ 5,9 m \\
+A    & seca  & 300 m & 0,10 & sim & 9,9  & 6,9  & \textbf{0,2} [0,0--0,7] & 88,5 [83,7--92,6] & 94,4 & 50/50 $\cdot$ 7 s $\cdot$ 5,0 m \\
+B    & chuva & 300 m & 0,10 & sim & 17,5 & 11,1 & \textbf{0,4} [0,0--1,2] & 83,1 [77,9--87,8] & 92,0 & 50/50 $\cdot$ 7 s $\cdot$ 5,7 m \\
+C    & seca  & 120 m & 0,10 & sim & 78,4 & 18,4 & 0,6 [0,0--1,7] & 66,3 [59,2--73,1] & 92,0 & 46/50 $\cdot$ 24,5 s $\cdot$ 5,4 m \\
+D    & seca  & 300 m & 0,02 & sim & 9,9  & 6,9  & 0,0 & 0,0 & 99,5 & 0/50 \\
+E    & chuva & 300 m & 0,02 & sim & 17,5 & 11,1 & 0,0 & 0,0 & 99,2 & 0/50 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+O falso compromisso restante vem do \emph{primeiro} compromisso. Na configuração A, um único voo (semente 10, Fig.~\ref{fig:voo10}) concentra todas as 13 imagens erradas: em $t = 23$~s o conjunto calibrado ficou com 38~m de raio em um lugar a 3,6~km da verdade. Quando o conjunto voltou a crescer ($t = 36$~s), o sistema abandonou a hipótese e se relocalizou corretamente em $t = 40$~s. Sem salvaguardas, compromissos assim persistiam por até 30~s.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_voo_pvh_seed10.png}
+\caption{Voo da semente 10 em Porto Velho (configuração A). Acima: crença (magenta) e contorno de $C_k$ (ciano) sobre o mapa; círculo branco = posição verdadeira, $\times$ = posição comprometida. Abaixo: erro do Top-1, erro da estimativa do CSBL e raio de $C_k$ em escala logarítmica; o fundo indica o estado. Entre 23 e 35~s ocorre o único falso compromisso da configuração (3,6~km); o sistema abandona a hipótese quando o conjunto cresce e se relocaliza em 40~s.}
+\label{fig:voo10}
+\end{figure*}
+
+\textbf{Altura legal (C).} A 120~m, uma imagem sozinha quase nunca identifica o lugar (Top-1 erra em 78\% das imagens), porque o recorte tem $9\times9$~px de 10~m. A fusão temporal ainda localizou 46/50 voos, com tempo mediano de 24,5~s e falso compromisso de 0,6\%. O limite, aqui, parece ser a resolução do mapa, e não a fusão temporal.
+
+\textbf{Nível de risco (D, E).} Com $\alpha = 0{,}02$ e 100 voos de calibração, o quantil exigido é o 99º; como em alguns voos de calibração o drone ainda estava ``perdido'' em quase todas as imagens, $\qh_k$ fica próximo de 1, o conjunto cobre quase o mapa todo e o CSBL nunca se compromete. A garantia é mantida (cobertura de 99\%), mas sem utilidade prática. Reduzir o risco exige mais voos de calibração ou um casamento de imagens mais discriminativo, não apenas um $\alpha$ menor.
+
+\subsection{Vilhena: generalização}
+O mesmo protocolo, sem nenhum ajuste de parâmetro, foi repetido em Vilhena (Tabela~\ref{tab:vilhena}). O CSBL localizou 48/50 voos em 7~s (mediana), com erro mediano de 3,3~m e \emph{nenhuma} imagem comprometida em lugar errado, contra 8,5\% do MAP e 12,4\% do Top-1. O erro menor que em Porto Velho possivelmente se deve à malha urbana regular e de alto contraste de Vilhena; isso não foi isolado.
+
+\begin{table}[!t]
+\centering
+\caption{Vilhena (RO), 300~m, $\alpha = 0{,}10$, 50 voos (6\,000 imagens).}
+\label{tab:vilhena}
+% resultados_mapa_real/vilhena_{base,salvaguardas}/avaliacao.json e intervalos_confianca.json
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Métrica & Sem salvaguardas & Com salvaguardas \\
+\midrule
+Falso compr. Top-1 (\%) & 12,4 & 12,4 [7,2--18,7] \\
+Falso compr. MAP (\%)   & 8,5  & 8,5 [3,5--14,4] \\
+Falso compr. CSBL (\%)  & \textbf{0,0} & \textbf{0,0} [0,0--0,0] \\
+Disponibilidade (\%)    & 77,9 & 75,3 [66,5--83,4] \\
+Cobertura (\%)          & 94,2 & 94,2 [89,3--98,2] \\
+Localizados $\cdot$ $t$ mediano & 48/50 $\cdot$ 7 s & 48/50 $\cdot$ 7 s \\
+Erro mediano (p95) do CSBL & 3,4 (8,7) m & 3,3 (8,3) m \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Os dois voos não localizados (sementes 13 e 43) passaram os 120~s sobre talhões uniformes. A Fig.~\ref{fig:voo43} mostra o segundo: o MAP pula entre lugares a 0,4--2~km da verdade, enquanto o CSBL permanece em PROCURANDO ou AMBÍGUO. A disponibilidade menor em Vilhena (75\% contra 88\% em Porto Velho) tem a mesma origem, e a Fig.~\ref{fig:qhat} mostra o reflexo na calibração: em 49 dos 120 índices (entre $k = 22$ e $76$), $\qh_k \ge 0{,}9999$, o que significa que em pelo menos 10\% dos voos de calibração o drone ainda não tinha referência útil nesses instantes ($S_k \approx 1$). O método alarga o conjunto para manter a garantia, o que custa disponibilidade, não segurança.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_voo_vilhena_seed43.png}
+\caption{Voo da semente 43 em Vilhena (com salvaguardas): a trajetória fica sobre talhões agrícolas uniformes e o CSBL não se compromete em nenhum instante, enquanto o Top-1 erra por quilômetros. Mesma legenda da Fig.~\ref{fig:voo10}.}
+\label{fig:voo43}
+\end{figure*}
+
+\subsection{Síntese}
+A Fig.~\ref{fig:fc} compara o falso compromisso dos três estimadores nas quatro configurações com salvaguardas. A Fig.~\ref{fig:tempo} mostra a dinâmica: a fração de voos comprometidos sobe para 70--90\% nos primeiros 10~s a 300~m e mais devagar a 120~m; o falso compromisso por instante nunca passa de 4\% dos voos. A Fig.~\ref{fig:cdf} mostra que o erro comprometido do CSBL é menor que o do MAP mesmo quando ambos acertam (o KF6 funde as medidas sucessivas), e que a cauda de erros de quilômetros do MAP desaparece.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_falso_compromisso.pdf}
+\caption{Falso compromisso por imagem (escala simétrica logarítmica) com intervalos de 95\% por \textit{bootstrap} de voos. Configurações com salvaguardas, 300~m (exceto C, 120~m).}
+\label{fig:fc}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_qhat.pdf}
+\caption{Massa calibrada $\qh_k$ por índice de imagem. Nas primeiras imagens o conjunto pode ser pequeno porque a crença ainda é quase uniforme; em Vilhena, $\qh_k \approx 1$ entre $k = 22$ e $76$ reflete voos de calibração em que o drone ainda não tinha referência útil.}
+\label{fig:qhat}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_tempo.pdf}
+\caption{Fração dos 50 voos com compromisso (esq.) e com falso compromisso (dir.) em cada instante.}
+\label{fig:tempo}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_erro_cdf.pdf}
+\caption{Distribuição acumulada do erro: CSBL nas imagens com compromisso e MAP em todas as imagens.}
+\label{fig:cdf}
+\end{figure}
+
+% ------------------------------------------------------------------------------------------
+\section{Limitações}\label{sec:limites}
+\begin{itemize}
+\item \textbf{Câmera simulada.} A ``câmera'' é outra data do Sentinel-2. Ela traz mudanças reais do terreno, mas não perspectiva, distorção de lente, exposição, borrão de movimento nem a resolução de uma câmera de drone. Os números aqui medem o método sob mudança temporal real, não o sistema embarcado.
+\item \textbf{Garantia condicionada.} A cobertura de $1-\alpha$ vale se os voos reais forem permutáveis com os de calibração. Um $\qh$ calibrado em simulação não tem garantia para a câmera real: é preciso recalibrar com voos reais.
+\item \textbf{Resolução e altura.} Com mapas de 10~m/px, o método só é eficaz a cerca de 300~m, acima do limite legal geral de 120~m; para voos legais é necessário um mapa de 0,5--1~m/px.
+\item \textbf{Áreas homogêneas.} Sobre lavoura extensa, água ou mata contínua, a câmera não tem o que casar. O CSBL se abstém corretamente, mas não localiza.
+\item \textbf{Hipóteses geométricas.} Terreno aproximadamente plano, voo quase nivelado, altura e rumo medidos, e uma área de busca conhecida ($8\times8$~km).
+\end{itemize}
+
+% ------------------------------------------------------------------------------------------
+\section{Plano de teste em campo}\label{sec:campo}
+O teste real foi planejado em quatro fases, da mais segura à mais arriscada. \textbf{Fase 1:} o drone voa com GNSS e grava imagens nadir ($\ge 1$~Hz), rumo, aceleração, odometria independente do GNSS (fluxo óptico com telêmetro) e altura; o CSBL roda depois, no solo, com \texttt{replay\_voo.py}, e o GNSS gravado serve de verdade. \textbf{Fase 2:} produzir um mapa de referência compatível com 120~m, por exemplo um ortomosaico próprio processado no OpenDroneMap, com o voo de teste em outro dia. \textbf{Fase 3:} recalibrar $\qh_k$ com 20--30 trechos reais e avaliar em voos diferentes. \textbf{Fase 4:} só então fechar a malha (\texttt{/mavros/vision\_pose}), com piloto de segurança, cerca virtual e GNSS como reserva. Para avançar de fase, por voo e com intervalo de 95\%: falso compromisso $\le 1\%$, erro mediano comprometido $\le 10$~m, disponibilidade $\ge 50\%$ e nenhum compromisso com erro maior que $r$. Os voos seguem a regulamentação da ANAC e do DECEA \cite{anac2017,decea_ica10040}.
+
+% ------------------------------------------------------------------------------------------
+\section{Conclusão}
+O CSBL trata a relocalização sem GNSS como decisão: declara a posição apenas quando um conjunto com massa calibrada é pequeno e, caso contrário, informa que não sabe. Em imagens Sentinel-2 reais de datas diferentes, em duas cidades, isso reduziu o falso compromisso de 7--11\% (MAP) para 0--0,4\% a 300~m, localizou 98 de 100 voos em cerca de 7~s com erro mediano de 3--6~m e se absteve exatamente onde a imagem não informa o lugar. Os próximos passos são o voo real da Fase~1, um mapa de resolução compatível com 120~m e a calibração do conjunto com dados reais.
+
+\section*{Disponibilidade}
+Código, dados derivados, resultados e a estação web estão em \url{https://github.com/Dev-HP/csbl} e \url{https://dev-hp.github.io/csbl/}. Cada tabela indica, em comentário no fonte \LaTeX, o arquivo de resultados de onde vem.
+
+\section*{Agradecimentos}
+Contém dados Copernicus Sentinel modificados (2023--2025), obtidos via AWS Open Data e Earth Search.
+
+% ------------------------------------------------------------------------------------------
+\begin{thebibliography}{99}
+\bibitem{couturier2021}
+A.~Couturier and M.~A. Akhloufi, ``A review on absolute visual localization for {UAV},'' \emph{Robotics and Autonomous Systems}, vol.~135, art.~103666, 2021.
+
+\bibitem{shetty2019}
+A.~Shetty and G.~X. Gao, ``{UAV} pose estimation using cross-view geolocalization with satellite imagery,'' in \emph{Proc. IEEE Int. Conf. Robotics and Automation (ICRA)}, 2019.
+
+\bibitem{burgard1996}
+W.~Burgard, D.~Fox, D.~Hennig, and T.~Schmidt, ``Estimating the absolute position of a mobile robot using position probability grids,'' in \emph{Proc. AAAI Conf. Artificial Intelligence}, 1996.
+
+\bibitem{dellaert1999}
+F.~Dellaert, D.~Fox, W.~Burgard, and S.~Thrun, ``Monte {Carlo} localization for mobile robots,'' in \emph{Proc. IEEE Int. Conf. Robotics and Automation (ICRA)}, 1999.
+
+\bibitem{thrun2005}
+S.~Thrun, W.~Burgard, and D.~Fox, \emph{Probabilistic Robotics}. Cambridge, MA: MIT Press, 2005.
+
+\bibitem{vovk2005}
+V.~Vovk, A.~Gammerman, and G.~Shafer, \emph{Algorithmic Learning in a Random World}. New York: Springer, 2005.
+
+\bibitem{angelopoulos2021}
+A.~N. Angelopoulos and S.~Bates, ``A gentle introduction to conformal prediction and distribution-free uncertainty quantification,'' arXiv:2107.07511, 2021.
+
+\bibitem{stankeviciute2021}
+K.~Stankeviciute, A.~M. Alaa, and M.~van~der Schaar, ``Conformal time-series forecasting,'' in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2021.
+
+\bibitem{lewis1995}
+J.~P. Lewis, ``Fast normalized cross-correlation,'' in \emph{Proc. Vision Interface}, 1995.
+
+\bibitem{bradski2000}
+G.~Bradski, ``The {OpenCV} library,'' \emph{Dr. Dobb's Journal of Software Tools}, 2000.
+
+\bibitem{drusch2012}
+M.~Drusch \emph{et al.}, ``Sentinel-2: {ESA}'s optical high-resolution mission for {GMES} operational services,'' \emph{Remote Sensing of Environment}, vol.~120, pp.~25--36, 2012.
+
+\bibitem{macenski2022}
+S.~Macenski, T.~Foote, B.~Gerkey, C.~Lalancette, and W.~Woodall, ``Robot Operating System 2: Design, architecture, and uses in the wild,'' \emph{Science Robotics}, vol.~7, no.~66, 2022.
+
+\bibitem{efron1993}
+B.~Efron and R.~J. Tibshirani, \emph{An Introduction to the Bootstrap}. New York: Chapman \& Hall, 1993.
+
+\bibitem{kalman1960}
+R.~E. Kalman, ``A new approach to linear filtering and prediction problems,'' \emph{Trans. ASME---J. Basic Engineering}, vol.~82, pp.~35--45, 1960.
+
+\bibitem{pyodide}
+Pyodide Development Team, ``Pyodide: Python distribution for the browser and Node.js based on WebAssembly,'' \url{https://pyodide.org}.
+
+\bibitem{anac2017}
+Agência Nacional de Aviação Civil (ANAC), \emph{RBAC-E n.º~94: Requisitos gerais para aeronaves não tripuladas de uso civil}, 2017.
+
+\bibitem{decea_ica10040}
+Departamento de Controle do Espaço Aéreo (DECEA), \emph{ICA~100-40: Aeronaves não tripuladas e o acesso ao espaço aéreo brasileiro}.
+\end{thebibliography}
+
+\end{document}

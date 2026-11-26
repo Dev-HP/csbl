@@ -1,0 +1,50 @@
+{
+ "A_seca_300m_salvaguardas": {
+  "rotulo": "PVH seca (A)",
+  "t_loc_p25_p50_p75": [
+   5.999999999999995,
+   6.999999999999991,
+   6.999999999999991
+  ],
+  "t_loc_max": 40.0000000000003,
+  "voos_com_falso_compromisso": 1,
+  "erro_max_falso_compromisso_m": 3639.863843121281,
+  "imagens_falso_compromisso": 13
+ },
+ "B_chuva_300m_salvaguardas": {
+  "rotulo": "PVH chuva (B)",
+  "t_loc_p25_p50_p75": [
+   6.999999999999991,
+   6.999999999999991,
+   9.499999999999982
+  ],
+  "t_loc_max": 61.0000000000006,
+  "voos_com_falso_compromisso": 2,
+  "erro_max_falso_compromisso_m": 3636.1088618492768,
+  "imagens_falso_compromisso": 25
+ },
+ "C_seca_120m_salvaguardas": {
+  "rotulo": "PVH 120 m (C)",
+  "t_loc_p25_p50_p75": [
+   11.249999999999975,
+   24.500000000000078,
+   36.50000000000025
+  ],
+  "t_loc_max": 111.99999999999791,
+  "voos_com_falso_compromisso": 3,
+  "erro_max_falso_compromisso_m": 7453.4357421864,
+  "imagens_falso_compromisso": 35
+ },
+ "vilhena_salvaguardas": {
+  "rotulo": "Vilhena",
+  "t_loc_p25_p50_p75": [
+   6.999999999999991,
+   6.999999999999991,
+   10.249999999999979
+  ],
+  "t_loc_max": 119.99999999999746,
+  "voos_com_falso_compromisso": 0,
+  "erro_max_falso_compromisso_m": null,
+  "imagens_falso_compromisso": 0
+ }
+}

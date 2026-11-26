@@ -32,7 +32,7 @@ def arrow(ax, x0, y0, x1, y1, txt=None, curved=False):
 # Figura 1 - arquitetura
 fig, ax = plt.subplots(figsize=(10, 3.0)); ax.set_xlim(0, 4.3); ax.set_ylim(-0.42, 0.72); ax.axis("off")
 W, H, Y = 0.92, 0.6, 0.08
-specs = [("Ambiente do UAV", ["CoppeliaSim + ROS 2", "trajetória e ground truth", "perda de GNSS simulada"], BLUE),
+specs = [("Ambiente do UAV", ["simulador Python + ROS 2", "duplo integrador, IMU, VIO", "perda de GNSS simulada"], BLUE),
          ("Percepção", ["câmera nadir RGB", "IMU / VIO", "deslocamento Δₖ"], AQUA),
          ("Referência", ["ortofotos / satélite", "matching cross-view", "verossimilhança ℓₖ(c)"], YELLOW),
          ("CSBL", ["crença bₖ(c) em grade", "conjunto conformal Cₖ", "decidir ou abster-se"], VIOLET)]

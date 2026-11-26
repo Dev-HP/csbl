@@ -1,0 +1,17 @@
+{
+ "imagens": 119,
+ "mediana_ms": 38.27829999863752,
+ "p95_ms": 42.547990000093705,
+ "grade": [
+  400,
+  400
+ ],
+ "mapa_px": [
+  800,
+  800
+ ],
+ "cpu": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+ "python": "3.14.2",
+ "opencv": "4.13.0",
+ "numpy": "2.3.5"
+}

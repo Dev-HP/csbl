@@ -29,6 +29,8 @@ Leia primeiro `README.md` (raiz) e `ros2_ws/src/csbl_ros/README.md`.
 10. ✅ **Salvaguardas:** `ParamsEst.n_reloc` e `raio_max_rastreio` (desligadas por padrão = resultados publicados).
 11. ✅ **ROS revalidado:** temporizadores em relógio monotônico, avaliador com verdade do mesmo instante, encerramento limpo no Jazzy; seeds 7/20/43 = offline.
 12. ✅ **Estação web:** `web/` roda o núcleo via Pyodide; cópia do núcleo em `web/py` conferida por `test/test_web.py` (regerar com `tools/exportar_web.py` após mudar o núcleo).
+13. ✅ **Mapeamento de imagens:** `MAPA_IMAGENS.md`; mídias em mapa sintético rotuladas (`tools/rotular_midia_sintetica.py`), títulos das figuras de voo dizem a origem do mapa (`tools/visualizar_voo.py`).
+14. 🟡 **Artigo IEEE (rascunho):** `artigo_ieee/csbl_ieee.tex` (IEEEtran); figuras por `artigo_ieee/figs_ieee.py` a partir dos resultados gravados.
 
 ## Pendente (depende de campo)
 - Voo real da Fase 1 (`TESTE_DRONE.md`): gravar, reprocessar com `tools/replay_voo.py`, calibrar q̂ com voos reais.
