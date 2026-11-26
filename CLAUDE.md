@@ -32,4 +32,4 @@ Leia primeiro `README.md` (raiz) e `ros2_ws/src/csbl_ros/README.md`.
 
 ## Pendente (depende de campo)
 - Voo real da Fase 1 (`TESTE_DRONE.md`): gravar, reprocessar com `tools/replay_voo.py`, calibrar q̂ com voos reais.
-- Publicar no GitHub (repositório ainda não criado; `gh auth login`).
+- (Publicado em https://github.com/Dev-HP/csbl; página em https://dev-hp.github.io/csbl/.)

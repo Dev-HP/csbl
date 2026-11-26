@@ -1,5 +1,7 @@
 # CSBL — Localização de UAV sem GNSS por imagens de satélite com conjuntos calibrados
 
+**Estação web:** https://dev-hp.github.io/csbl/ · **Código:** https://github.com/Dev-HP/csbl
+
 **Conformal Set-Based Localization.** O drone estima onde está sem GNSS, combinando o próprio
 movimento (IMU/VIO) com a comparação entre a câmera e imagens de satélite. Em vez de chutar uma
 posição, ele mantém um **conjunto de hipóteses** calibrado por Conformal Prediction e só se
@@ -80,7 +82,7 @@ cd ros2_ws/src/csbl_ros && python tools/exportar_web.py && cd ../../.. && npm in
 
 e abrir `http://localhost:8000`. `tools/exportar_web.py` precisa dos mapas de `tools/baixar_sentinel2.py`
 (fora do Git); a pasta `web/` já versionada tem tudo o que a página usa. No GitHub, o `pages.yml` publica
-`web/` a cada push na `main` (ative uma vez em **Settings → Pages → Source: GitHub Actions**). Para o monitor
+`web/` a cada push na `main` (já ativado: https://dev-hp.github.io/csbl/). Para o monitor
 ao vivo em campo, abra a página localmente: páginas HTTPS não podem abrir `ws://` de outra máquina.
 
 ## 3. Modelagem (artigo)

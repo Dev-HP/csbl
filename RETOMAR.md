@@ -4,8 +4,9 @@ Atualizado em 26/11/2026: **a finalização técnica foi concluída** (checklist
 
 O que falta depende de você ou de campo:
 
-1. **Publicar no GitHub:** escolher público/privado, `gh auth login`, criar o repositório e fazer o push; depois
-   ativar **Settings → Pages → Source: GitHub Actions**.
+1. ~~Publicar no GitHub~~ — feito em 26/11/2026: https://github.com/Dev-HP/csbl (público), página em
+   https://dev-hp.github.io/csbl/. Para enviar mudanças: `git push` (no Git Bash use `env -u GITHUB_TOKEN git push`,
+   porque há uma variável `GITHUB_TOKEN` antiga e inválida no ambiente).
 2. **Voo real da Fase 1** (`TESTE_DRONE.md`, Seção 4): gravar câmera + telemetria com GNSS ligado,
    reprocessar com `tools/replay_voo.py` e abrir o `replay_web.json` na aba "Analisar voo".
 3. **Mapa da área do voo** com resolução compatível com a altitude (ortomosaico próprio, ~1 m/px) e

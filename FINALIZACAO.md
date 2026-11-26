@@ -72,6 +72,6 @@ Levantamento e finalização de 18/11/2026. `[x]` = feito e verificado, `[ ]` = 
 
 ## E. Publicação
 
-- [?] E1. Visibilidade do repositório (público/privado) e `gh auth login` — ÚNICO passo de software pendente.
+- [x] E1. Repositório público https://github.com/Dev-HP/csbl e Pages em https://dev-hp.github.io/csbl/ (26/11/2026).
 - [?] E2. Manter `CLAUDE.md` e `PROMPT_CLAUDE_CODE.md` no repositório público?
 - [ ] E3. Anexar os PDFs do artigo a uma *release*.
