@@ -8,6 +8,7 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 - Artigo IEEE em rascunho (`artigos/ieee/`, IEEEtran) com figuras geradas dos resultados gravados.
 - Teste de generalização em Vilhena (RO): 48/50 voos localizados e 0 % de falso compromisso.
 - `docs/MAPA_IMAGENS.md` (origem de cada figura e vídeo), `docs/ESTRUTURA.md`, `CITATION.cff` e este histórico.
+- README reescrito como página de entrada; modelagem e resultados detalhados em `docs/MODELAGEM.md` e `docs/RESULTADOS.md`.
 - `operacao_real.launch.py` (MAVROS + câmera + CSBL + rosbridge) e salvaguardas do estimador (`n_reloc`, `raio_max_rastreio`).
 
 ### Alterado

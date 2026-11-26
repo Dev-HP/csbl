@@ -13,7 +13,7 @@ Leia primeiro `README.md` (raiz), `docs/ESTRUTURA.md` e `ros2_ws/src/csbl_ros/RE
 ## Regras
 - O estimador (`csbl_node`, `core/estimador.py`) nunca pode ler `/ground_truth`; só o avaliador lê.
 - Mantenha a interface `likelihood(patch) -> array (G_lin, G_col)` para depois trocar NCC por descritores aprendidos.
-- Qualquer mudança no núcleo exige rodar de novo `pytest`, `tools/calibrar.py` e `tools/avaliar.py`, e atualizar as tabelas dos READMEs com os novos números (nunca inventar números).
+- Qualquer mudança no núcleo exige rodar de novo `pytest`, `tools/calibrar.py` e `tools/avaliar.py`, e atualizar as tabelas do README e de `docs/` com os novos números (nunca inventar números).
 - Comentários e mensagens em português.
 
 ## Tarefas Concluídas e Verificadas

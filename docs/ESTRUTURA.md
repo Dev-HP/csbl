@@ -23,7 +23,7 @@ Situação em 26/11/2026.
 
 ```
 ./
-├── README.md                 visão geral, estado, como rodar, resultados
+├── README.md                 página de entrada: o que é, resultados, estado, como usar
 ├── LICENSE                   MIT
 ├── CITATION.cff              metadados de citação (GitHub: "Cite this repository")
 ├── CHANGELOG.md              histórico de mudanças
@@ -36,6 +36,8 @@ Situação em 26/11/2026.
 ├── docs/
 │   ├── ESTRUTURA.md          este arquivo
 │   ├── TESTE_DRONE.md        validação em mapa real (Porto Velho, Vilhena) e plano do teste com drone
+│   ├── RESULTADOS.md         artigo da disciplina e demo ROS 2 no mapa sintético
+│   ├── MODELAGEM.md          modelo do drone, KF6, filtro em grade e calibração conformal
 │   ├── MAPA_IMAGENS.md       origem de cada figura e vídeo (real × sintético)
 │   └── historico/            FINALIZACAO.md, RETOMAR.md, PROMPT_CLAUDE_CODE.md (registro das sessões)
 │

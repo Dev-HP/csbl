@@ -57,7 +57,7 @@ Leituras:
 ## 2b. Segunda cidade: Vilhena (RO) — generalização
 
 Para ver se o método vale fora de Porto Velho, o mesmo protocolo foi repetido em **Vilhena (RO)**: malha
-urbana cortada pela BR-364 e cercada de **talhões de soja grandes e uniformes**, sem rio grande. Mapa de
+urbana cortada pela BR-364 e cercada de **talhões agrícolas grandes e uniformes**, sem rio grande. Mapa de
 10/07/2024 e câmera de 25/07/2025 (tile 20LRL, 8×8 km, canto SW −12,77147, −60,17148). Entre as datas, 6 % dos
 blocos de 250 m mudaram muito (lavouras colhidas/plantadas), contra 2 % em Porto Velho.
 
